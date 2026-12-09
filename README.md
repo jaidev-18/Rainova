@@ -1,4 +1,4 @@
-# Monsoon Regime Forecast
+# Rainova AI — Monsoon Regime Forecast
 
 A responsive, static front-end prototype for SIH 2026 challenge SIH26080.
 
@@ -15,7 +15,7 @@ No build tools, package installation, API key, database or paid AI credits are r
 - Overview dashboard
 - June–September 2027 season calendar with selectable daily details
 - Farmer Help activity/crop/date guidance wizard
-- Tamil Nadu district explorer with schematic interactive map
+- India (all 28 states & 8 union territories with all districts) location explorer, with schematic interactive map for Tamil Nadu
 - Disaster Watch filters, monitoring cards, timeline and checklist
 - Scorecard comparison toggle and example metrics
 - About, project limitations, team and rainfall thresholds

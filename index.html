@@ -4,25 +4,83 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0b355d" />
-  <meta name="description" content="Monsoon Regime Forecast — a responsive demo for understanding rainfall patterns and planning decisions." />
-  <title>Monsoon Regime Forecast</title>
+  <meta name="description" content="Rainova AI — Monsoon Regime Forecast for understanding rainfall patterns and planning decisions." />
+  <title>Rainova AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <canvas id="aiRainCanvas" class="ai-rain-canvas" aria-hidden="true"></canvas>
+  <section id="loginGate" class="login-gate" aria-label="Sign in to Rainova AI">
+    <div class="login-card card">
+      <div class="login-top">
+        <div class="login-brand">
+          <span class="brand-mark">⌁</span>
+          <div>
+            <b id="loginBrandTitle">RAINOVA AI</b>
+            <small id="loginBrandSub">MONSOON REGIME FORECAST</small>
+          </div>
+        </div>
+        <div class="login-controls">
+          <button id="loginThemeToggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle dark mode">☾</button>
+          <select id="loginLangSelect" class="lang-toggle lang-select" aria-label="Select language">
+            <option value="en">EN · English</option>
+            <option value="ta">தமிழ்</option>
+            <option value="te">తెలుగు</option>
+            <option value="kn">ಕನ್ನಡ</option>
+            <option value="ml">മലയാളം</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="login-header">
+        <span class="hero-kicker" style="color:var(--blue)"><span>◉</span> <span id="loginKicker">WEATHER INTELLIGENCE</span></span>
+        <h2 id="loginTitle">Welcome to Rainova AI</h2>
+        <p id="loginSub">Enter your details and sign in with your phone number to access the monsoon forecast workspace.</p>
+      </div>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <div class="login-field">
+          <label class="field-label" for="loginName" id="loginNameLabel">Full Name</label>
+          <input class="search-input" id="loginName" type="text" placeholder="Enter your name" autocomplete="name" required />
+        </div>
+
+        <div class="login-row">
+          <div class="login-field">
+            <label class="field-label" for="loginDob" id="loginDobLabel">Date of Birth</label>
+            <input class="search-input" id="loginDob" type="date" min="1900-01-01" required />
+          </div>
+          <div class="login-field">
+            <label class="field-label" for="loginAge" id="loginAgeLabel">Age</label>
+            <input class="search-input" id="loginAge" type="number" min="12" max="120" placeholder="Age (12+)" readonly required />
+          </div>
+        </div>
+
+        <div class="login-field">
+          <label class="field-label" for="loginPhone" id="loginPhoneLabel">Phone Number</label>
+          <input class="search-input" id="loginPhone" type="tel" placeholder="+91 98765 43210" autocomplete="tel" />
+        </div>
+
+        <p id="loginError" class="login-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn-blue login-submit" id="loginPhoneBtn">Continue with Phone Number →</button>
+      </form>
+    </div>
+  </section>
+  <div class="app-shell" id="appShell" hidden>
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#overview" aria-label="Monsoon Regime Forecast home">
+      <a class="brand" href="#overview" aria-label="Rainova AI home">
         <span class="brand-mark">⌁</span>
-        <span><b>MONSOON</b><small>REGIME FORECAST</small></span>
+        <span><b id="brandTitle">RAINOVA AI</b><small id="brandSub">MONSOON REGIME FORECAST</small></span>
       </a>
-      <div class="sidebar-caption">WORKSPACE</div>
+      <div class="sidebar-caption" id="sidebarCaption">WORKSPACE</div>
       <nav class="side-nav" id="sideNav" aria-label="Main navigation"></nav>
       <div class="sidebar-bottom">
-        <div class="season-card"><span class="season-dot"></span><div><b>Monsoon season</b><small>June – September 2027</small></div></div>
-        <p>Smarter rain forecasts,<br>one weather pattern at a time.</p>
+        <div class="season-card"><span class="season-dot"></span><div><b id="seasonTitle">Monsoon season</b><small id="seasonDates">June – September 2027</small></div></div>
+        <p id="sidebarTagline">Smarter rain forecasts,<br>one weather pattern at a time.</p>
       </div>
     </aside>
 
@@ -32,19 +90,64 @@
         <div class="page-heading"><span class="eyebrow" id="crumb">WEATHER INTELLIGENCE</span><h1 id="pageTitle">Overview</h1></div>
         <div class="top-actions">
           <span class="demo-pill"><i></i><span id="demoText">DEMO · Sample data only</span></span>
-          <label class="sr-only" for="districtSelect">Select district</label>
-          <select id="districtSelect" class="district-select" aria-label="Select district"></select>
-          <button id="langToggle" class="lang-toggle" aria-label="Switch language">தமிழ்</button>
-          <span class="avatar">MR</span>
+          <div class="location-picker">
+            <label class="sr-only" for="countrySelect" id="countryLabel">Select region</label>
+            <select id="countrySelect" class="district-select scope-select" aria-label="Select region"></select>
+            <label class="sr-only" for="stateSelect" id="stateLabel">Select state</label>
+            <select id="stateSelect" class="district-select state-select" aria-label="Select state"></select>
+            <label class="sr-only" for="districtSelect" id="locationLabel">Select district</label>
+            <select id="districtSelect" class="district-select" aria-label="Select district"></select>
+          </div>
+          <button id="themeToggle" class="theme-toggle" aria-label="Switch to dark mode" title="Toggle dark mode">☾</button>
+          <button id="shareBtn" class="theme-toggle share-btn" aria-label="Share link" title="Share link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </button>
+          <label class="sr-only" for="langSelect" id="langLabel">Select language</label>
+          <select id="langSelect" class="lang-toggle lang-select" aria-label="Select language">
+            <option value="en">EN · English</option>
+            <option value="ta">தமிழ்</option>
+            <option value="te">తెలుగు</option>
+            <option value="kn">ಕನ್ನಡ</option>
+            <option value="ml">മലയാളം</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+          <span class="avatar" title="Rainova AI" aria-label="Thundercloud icon">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="cloudGrad" x1="3" y1="4" x2="21" y2="16" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#38bdf8"/>
+                  <stop offset="100%" stop-color="#0b4f8a"/>
+                </linearGradient>
+                <linearGradient id="boltGrad" x1="10" y1="12" x2="15" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fde047"/>
+                  <stop offset="100%" stop-color="#f59e0b"/>
+                </linearGradient>
+              </defs>
+              <path d="M6.8 15.5h10.4a3.6 3.6 0 0 0 .5-7.16A5.2 5.2 0 0 0 7.45 6.8a4.1 4.1 0 0 0-.65 8.7Z" fill="url(#cloudGrad)"/>
+              <path d="M12.9 11.2 9.7 16.3h2.7l-1.1 5 4.4-6.1h-2.8l1-4Z" fill="url(#boltGrad)" stroke="#b45309" stroke-width=".4" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <button id="logoutBtn" class="theme-toggle logout-btn" type="button" aria-label="Sign out" title="Sign out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </button>
         </div>
       </header>
 
       <main id="mainContent" class="content" tabindex="-1"></main>
-      <footer class="footer"><span>SIH 2026 <b>·</b> SIH26080</span><span>Team Jaidev E · Jaswant M P · Jeevan D</span></footer>
     </section>
   </div>
   <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation"></nav>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="india_data.js"></script>
+  <script src="state_maps.js"></script>
+  <script src="lang_i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
