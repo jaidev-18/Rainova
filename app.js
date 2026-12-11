@@ -685,7 +685,7 @@ function home() {
       <div class="stat-note">${T('statRegimeNote', 'Illustrative classification')}</div>
     </article>
     <article class="stat-card">
-      <div class="stat-top">${T('statRain7', '7-day sample rainfall')} <span class="stat-icon">⌁</span></div>
+      <div class="stat-top">${T('statRain7', '7-day sample rainfall')} <span class="stat-icon">☂</span></div>
       <div class="stat-value">${loc.rain7} <small style="font-size:12px">${unitMM()}</small></div>
       <div class="stat-note">${T('statSelectedLoc', 'Selected location:')} ${esc(locName(loc))}</div>
     </article>
