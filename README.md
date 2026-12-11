@@ -4,7 +4,7 @@ A responsive, static front-end prototype for SIH 2026 challenge SIH26080.
 
 ## Run locally
 
-No build tools, package installation, API key, database or paid AI credits are required.
+No build tools, package installation, paid keys, or external setup are required.
 
 1. Extract this folder.
 2. Open `index.html` in a modern browser.
