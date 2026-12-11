@@ -1,830 +1,138 @@
-const { INDIA_STATES } = window.RAINOVA_DATA;
-const EXTRA_I18N = window.RAINOVA_I18N || {};
+// Rainova — Monsoon Regime Forecast (Main Application Script)
 
-const RAIN = [
-  { key: 'dry', label: 'Dry', labelTa: 'வறட்சி', range: '< 2.5 mm', rangeTa: '< 2.5 மி.மீ', color: '#cbd6df', class: 'rain-dry' },
-  { key: 'light', label: 'Light', labelTa: 'லேசான மழை', range: '2.5 – < 15.6 mm', rangeTa: '2.5 – < 15.6 மி.மீ', color: '#7fb8a4', class: 'rain-light' },
-  { key: 'moderate', label: 'Moderate', labelTa: 'மிதமான மழை', range: '15.6 – < 35.6 mm', rangeTa: '15.6 – < 35.6 மி.மீ', color: '#7fb8a4', class: 'rain-moderate' },
-  { key: 'rather', label: 'Rather heavy', labelTa: 'சற்று கனமழை', range: '35.6 – < 64.5 mm', rangeTa: '35.6 – < 64.5 மி.மீ', color: '#3f8fd0', class: 'rain-rather' },
-  { key: 'heavy', label: 'Heavy', labelTa: 'கனமழை', range: '64.5 – < 115.6 mm', rangeTa: '64.5 – < 115.6 மி.மீ', color: '#e29a1f', class: 'rain-heavy' },
-  { key: 'very', label: 'Very heavy', labelTa: 'மிகக் கனமழை', range: '≥ 115.6 mm', rangeTa: '≥ 115.6 மி.மீ', color: '#c8453b', class: 'rain-very' }
+// Rainfall Classification Thresholds (IMD standard classes)
+const RAIN_CLASSES = [
+  { key: 'dry', label: 'Dry', range: '< 2.5 mm', color: '#94a3b8', badgeClass: 'text-bg-secondary' },
+  { key: 'light', label: 'Light', range: '2.5 – < 15.6 mm', color: '#479f76', badgeClass: 'text-bg-success' },
+  { key: 'moderate', label: 'Moderate', range: '15.6 – < 35.6 mm', color: '#2ea078', badgeClass: 'text-bg-success' },
+  { key: 'rather', label: 'Rather heavy', range: '35.6 – < 64.5 mm', color: '#0d6efd', badgeClass: 'text-bg-primary' },
+  { key: 'heavy', label: 'Heavy', range: '64.5 – < 115.6 mm', color: '#e29a1f', badgeClass: 'text-bg-warning' },
+  { key: 'very', label: 'Very heavy', range: '≥ 115.6 mm', color: '#dc3545', badgeClass: 'text-bg-danger' }
 ];
 
 const MONTHS = [
-  { key: 'jun', name: 'June', nameTa: 'ஜூன்', days: 30, index: 5 },
-  { key: 'jul', name: 'July', nameTa: 'ஜூலை', days: 31, index: 6 },
-  { key: 'aug', name: 'August', nameTa: 'ஆகஸ்ட்', days: 31, index: 7 },
-  { key: 'sep', name: 'September', nameTa: 'செப்டம்பர்', days: 30, index: 8 }
+  { key: 'jun', name: 'June', days: 30, index: 5 },
+  { key: 'jul', name: 'July', days: 31, index: 6 },
+  { key: 'aug', name: 'August', days: 31, index: 7 },
+  { key: 'sep', name: 'September', days: 30, index: 8 }
 ];
 
 const WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const WEEKDAYS_TA = ['ஞாயி', 'திங்', 'செவ்', 'புத', 'வியா', 'வெள்', 'சனி'];
+const LANGS = ['en', 'ta', 'te', 'kn', 'ml', 'hi'];
 
+// Sample Disaster Monitoring Items (all valid Indian districts)
 const ALERTS = [
   {
-    id: 'a1', district: 'nilgiris', level: 'High attention',
-    title: 'Heavy hill-rain sequence', titleTa: 'மலைப்பகுதி தொடர் கனமழை',
+    id: 'a1',
+    district: 'nilgiris',
+    level: 'High attention',
+    title: 'Heavy hill-rain sequence',
     summary: 'Three consecutive sample days above 64.5 mm on western slopes.',
-    summaryTa: 'மேற்கு மலைச்சரிவுகளில் தொடர்ந்து மூன்று நாட்கள் 64.5 மி.மீ-க்கு மேல் மழை.',
     trigger: 'Coastal / hill regime · sample 7-day total above 200 mm',
-    triggerTa: 'கடலோர / மலை மழை நிலை · 7 நாள் மாதிரி மழை 200 மி.மீ-க்கு மேல்',
     confidence: 84,
     timeline: [
-      ['Day 0', 'Sample regime shift toward coastal / hill', 'நாள் 0', 'கடலோர / மலை மழை நிலையாக மாற்றம்'],
-      ['Day 1', 'Rather heavy sample rain · 52 mm', 'நாள் 1', 'சற்று கனமழை · 52 மி.மீ'],
-      ['Day 2', 'Heavy sample rain · 71.6 mm', 'நாள் 2', 'கனமழை · 71.6 மி.மீ'],
-      ['Day 3', 'Illustrative peak period', 'நாள் 3', 'மாதிரி உச்ச மழைக் காலம்']
+      'Sample regime shift toward coastal / hill',
+      'Rather heavy sample rain · 52 mm',
+      'Heavy sample rain · 71.6 mm',
+      'Illustrative peak period'
     ],
     monitor: [
-      ['Slope and landslide-prone stretches', 'மலைச்சரிவு மற்றும் நிலச்சரிவு அபாயப் பகுதிகள்'],
-      ['Hill road conditions', 'மலைச் சாலைகளின் நிலை'],
-      ['Reservoir inflows', 'நீர்த்தேக்க நீர்வரத்து'],
-      ['Updates from official IMD bulletins', 'அதிகாரப்பூர்வ IMD வானிலை அறிவிப்புகள்']
+      'Slope and landslide-prone stretches',
+      'Hill road conditions',
+      'Reservoir inflows',
+      'Updates from official IMD bulletins'
     ]
   },
   {
-    id: 'a2', district: 'thanjavur', level: 'High attention',
-    title: 'Delta waterlogging watch', titleTa: 'டெல்டா நீர் தேக்க கண்காணிப்பு',
+    id: 'a2',
+    district: 'thanjavur',
+    level: 'High attention',
+    title: 'Delta waterlogging watch',
     summary: 'Low-pressure bands bring repeated rather heavy sample rain to the delta.',
-    summaryTa: 'குறைந்த காற்றழுத்தப் பட்டைகளால் டெல்டா பகுதியில் தொடர்ந்து சற்று கனமழை.',
     trigger: 'Low / depression regime · repeated moderate-to-heavy sample rain',
-    triggerTa: 'குறைந்த காற்றழுத்த நிலை · தொடர் மிதமான முதல் கனமழை',
     confidence: 79,
     timeline: [
-      ['Day 0', 'Low-pressure pattern in sample data', 'நாள் 0', 'மாதிரி தரவில் குறைந்த காற்றழுத்த அமைப்பு'],
-      ['Day 1', 'Moderate sample rain · 28 mm', 'நாள் 1', 'மிதமான மாதிரி மழை · 28 மி.மீ'],
-      ['Day 2', 'Rather heavy sample rain · 42.8 mm', 'நாள் 2', 'சற்று கனமழை · 42.8 மி.மீ']
+      'Low-pressure pattern in sample data',
+      'Moderate sample rain · 28 mm',
+      'Rather heavy sample rain · 42.8 mm'
     ],
     monitor: [
-      ['Field drainage channels', 'வயல் வடிகால் கால்வாய்கள்'],
-      ['Low-lying paddy plots', 'தாழ்வான நெல் வயல்கள்'],
-      ['Canal levels', 'கால்வாய் நீர்மட்டம்'],
-      ['Official district advisories', 'அதிகாரப்பூர்வ மாவட்ட ஆலோசனைகள்']
+      'Field drainage channels',
+      'Low-lying paddy plots',
+      'Canal levels',
+      'Official district advisories'
     ]
   },
   {
-    id: 'a3', district: 'cuddalore', level: 'Elevated',
-    title: 'Coastal rainfall watch', titleTa: 'கடலோர மழை கண்காணிப்பு',
+    id: 'a3',
+    district: 'cuddalore',
+    level: 'Elevated',
+    title: 'Coastal rainfall watch',
     summary: 'Short-duration heavier bursts appear in the illustrative coastal outlook.',
-    summaryTa: 'கடலோர முன்னோட்டத்தில் குறுகிய நேர தீவிர மழைப் பொழிவுகள் காணப்படுகின்றன.',
     trigger: 'Coastal low pattern · sample 24-hour total 38 mm',
-    triggerTa: 'கடலோர காற்றழுத்த அமைப்பு · 24 மணி நேர மாதிரி மழை 38 மி.மீ',
     confidence: 74,
     timeline: [
-      ['Day 0', 'Coastal regime indicated', 'நாள் 0', 'கடலோர மழை நிலை அறிகுறி'],
-      ['Day 1', 'Moderate sample rain', 'நாள் 1', 'மிதமான மாதிரி மழை'],
-      ['Day 2', 'Rather heavy sample burst', 'நாள் 2', 'சற்று கனமழைப் பொழிவு']
+      'Coastal regime indicated',
+      'Moderate sample rain',
+      'Rather heavy sample burst'
     ],
     monitor: [
-      ['Urban drainage points', 'நகர்ப்புற வடிகால் பகுதிகள்'],
-      ['Coastal road conditions', 'கடலோரச் சாலை நிலைகள்'],
-      ['Local rain-gauge updates', 'உள்ளூர் மழைமானி தகவல்கள்']
+      'Urban drainage points',
+      'Coastal road conditions',
+      'Local rain-gauge updates'
     ]
   },
   {
-    id: 'a4', district: 'maharashtra__mumbai_city', level: 'High attention',
-    title: 'West coast monsoon surge', titleTa: 'மேற்கு கடற்கரை பருவமழைப் பெருக்கு',
+    id: 'a4',
+    district: 'maharashtra__mumbai_city',
+    level: 'High attention',
+    title: 'West coast monsoon surge',
     summary: 'Sustained onshore Arabian Sea winds drive high 7-day coastal totals.',
-    summaryTa: 'அரபிக்கடல் காற்றால் மேற்கு கடற்கரையில் 7 நாட்களில் அதிக மழைப் பதிவு.',
     trigger: 'Active monsoon regime · elevated Konkan coastal rain bands',
-    triggerTa: 'செயலில் உள்ள பருவமழை · கொங்கண் கடலோர மழைப் பட்டைகள்',
     confidence: 85,
     timeline: [
-      ['Day 0', 'Strong westerly monsoon surge', 'நாள் 0', 'வலுவான மேற்கு பருவக்காற்று'],
-      ['Day 1', 'Rather heavy coastal bands · 46 mm', 'நாள் 1', 'சற்று கனமழைப் பட்டைகள் · 46 மி.மீ'],
-      ['Day 2', 'Heavy coastal showers · 68 mm', 'நாள் 2', 'கனமழை · 68 மி.மீ']
+      'Strong westerly monsoon surge',
+      'Rather heavy coastal bands · 46 mm',
+      'Heavy coastal showers · 68 mm'
     ],
     monitor: [
-      ['Low-lying coastal transit routes', 'தாழ்வான கடலோரப் போக்குவரத்துப் பாதைகள்'],
-      ['High-tide and drainage overlap', 'உயர் அலை மற்றும் வடிகால் நிலை'],
-      ['Official municipal bulletins', 'அதிகாரப்பூர்வ நகராட்சி அறிவிப்புகள்']
+      'Low-lying coastal transit routes',
+      'High-tide and drainage overlap',
+      'Official municipal bulletins'
     ]
   },
   {
-    id: 'a5', district: 'manila', level: 'Elevated',
-    title: 'Pacific trough rain band', titleTa: 'பசிபிக் காற்றழுத்த மழைப் பட்டை',
-    summary: 'Multi-day convective bands keep weekly totals elevated across Luzon.',
-    summaryTa: 'பல நாள் வெப்பச்சலன மழையால் லூசோன் பகுதியில் வாராந்திர மழை உயர்ந்துள்ளது.',
-    trigger: 'Low / depression regime · sample 7-day total 189.4 mm',
-    triggerTa: 'குறைந்த காற்றழுத்த நிலை · 7 நாள் மாதிரி மழை 189.4 மி.மீ',
+    id: 'a5',
+    district: 'kerala__idukki',
+    level: 'Elevated',
+    title: 'Western Ghats hill-rain watch',
+    summary: 'Repeated monsoon surges keep weekly rainfall totals elevated across Idukki hills.',
+    trigger: 'Coastal / hill regime · sample 7-day total 189.4 mm',
     confidence: 83,
     timeline: [
-      ['Day 0', 'Tropical trough deepens offshore', 'நாள் 0', 'கடலில் காற்றழுத்தத் தாழ்வு வலுப்பெறுதல்'],
-      ['Day 1', 'Rather heavy rain · 49 mm', 'நாள் 1', 'சற்று கனமழை · 49 மி.மீ'],
-      ['Day 2', 'Sustained convective showers · 58.3 mm', 'நாள் 2', 'தொடர் மழை · 58.3 மி.மீ']
+      'Onshore winds intensify along Ghats',
+      'Rather heavy rain · 49 mm',
+      'Sustained hill showers · 58.3 mm'
     ],
     monitor: [
-      ['River basin water levels', 'ஆற்றுப் படுகை நீர்மட்டம்'],
-      ['Urban flood retention basins', 'நகர்ப்புற வெள்ளத் தடுப்புப் பகுதிகள்'],
-      ['National meteorological advisories', 'தேசிய வானிலை மைய ஆலோசனைகள்']
+      'River basin water levels',
+      'Dam and reservoir releases',
+      'State meteorological advisories'
     ]
   }
 ];
 
-const NAV = [
-  ['overview', '⌂', 'Overview'],
-  ['calendar', '▦', 'Season Calendar'],
-  ['farmer', '♧', 'Farmer Help'],
-  ['districts', '⌖', 'Locations'],
-  ['disaster', '⚑', 'Disaster Watch'],
-  ['scorecard', '▤', 'Scorecard'],
-  ['about', 'ⓘ', 'About']
+const NAV_ITEMS = [
+  { key: 'overview', icon: '&#8962;', label: 'Overview' },
+  { key: 'calendar', icon: '&#9638;', label: 'Season Calendar' },
+  { key: 'farmer', icon: '&#9752;', label: 'Farmer Help' },
+  { key: 'districts', icon: '&#8982;', label: 'Locations' },
+  { key: 'disaster', icon: '&#9873;', label: 'Disaster Watch' },
+  { key: 'scorecard', icon: '&#9636;', label: 'Scorecard' },
+  { key: 'about', icon: '&#9432;', label: 'About' }
 ];
 
-const REGIME_TA = {
-  'Active monsoon': 'செயலில் உள்ள பருவமழை',
-  'Active Monsoon': 'செயலில் உள்ள பருவமழை',
-  'Break monsoon': 'இடைவெளி பருவமழை',
-  'Low / depression': 'குறைந்த காற்றழுத்தம்',
-  'Coastal / hill': 'கடலோர / மலை மழை',
-  'Western disturbance': 'மேற்கத்திய இடையூறு'
-};
-
-const RISK_TA = {
-  'All': 'அனைத்தும்',
-  'Monitor': 'கண்காணிப்பு',
-  'Elevated': 'உயர்ந்த கவனம்',
-  'High attention': 'அதிக கவனம்'
-};
-
-const TREND_TA = {
-  'Rising': 'உயர்கிறது',
-  'Steady': 'நிலையானது',
-  'Easing': 'குறைகிறது'
-};
-
-const TA = {
-  // Brand & Shell
-  brandTitle: 'ரெயினோவா',
-  brandSub: 'பருவமழை நிலை முன்னறிவிப்பு',
-  pageTitleDoc: 'ரெயினோவா — பருவமழை நிலை முன்னறிவிப்பு',
-  sidebarCaption: 'பணியிடம்',
-  seasonTitle: 'பருவமழைக் காலம்',
-  seasonDates: 'ஜூன் – செப்டம்பர் 2027',
-  sidebarTagline: 'ஒரு வானிலை முறையில்<br>துல்லியமான மழை முன்னறிவிப்பு.',
-  crumb: 'ரெயினோவா · வானிலை நுண்ணறிவு',
-  demo: 'டெமோ · மாதிரி தரவு மட்டும்',
-  countryIndia: 'இந்தியா',
-  optStates: 'மாநிலங்கள் (28)',
-  optUTs: 'யூனியன் பிரதேசங்கள் (8)',
-  selectCountry: 'நாட்டைத் தேர்ந்தெடுக்கவும்',
-  selectState: 'மாநிலம் / யூனியன் பிரதேசத்தைத் தேர்ந்தெடுக்கவும்',
-  selectDistrict: 'மாவட்டத்தைத் தேர்ந்தெடுக்கவும்',
-  footerLeft: 'ரெயினோவா <b>·</b> SIH 2026 · SIH26080',
-  footerRight: 'குழு: ஜெய்தேவ் E · ஜஸ்வந்த் M P · ஜீவன் D',
-  overview: 'மேலோட்டம்',
-  calendar: 'பருவ நாட்காட்டி',
-  farmer: 'விவசாயி உதவி',
-  districts: 'இடங்கள் & மாவட்டங்கள்',
-  disaster: 'பேரிடர் கண்காணிப்பு',
-  scorecard: 'மதிப்பீடு',
-  about: 'திட்டம் பற்றி',
-  langToastTa: 'தமிழ் தேர்ந்தெடுக்கப்பட்டது',
-  langToastEn: 'English selected',
-  themeDark: 'இருள் பயன்முறை',
-  themeLight: 'ஒளி பயன்முறை',
-  themeToastDark: 'இருள் பயன்முறை இயக்கப்பட்டது',
-  themeToastLight: 'ஒளி பயன்முறை இயக்கப்பட்டது',
-  shareLabel: 'இணைப்பைப் பகிர்',
-  shareToast: 'பகிர்வு இணைப்பு நகலெடுக்கப்பட்டது!',
-  loginKicker: 'வானிலை நுண்ணறிவு',
-  loginTitle: 'ரெயினோவாவிற்கு வரவேற்கிறோம்',
-  loginSub: 'பருவமழை முன்னறிவிப்பு பணியிடத்தில் நுழைய உங்கள் விவரங்களை உள்ளிட்டு தொலைபேசி எண்ணுடன் உள்நுழையவும்.',
-  loginNameLabel: 'முழுப் பெயர்',
-  loginNamePh: 'உங்கள் பெயரை உள்ளிடவும்',
-  loginDobLabel: 'பிறந்த தேதி',
-  loginAgeLabel: 'வயது',
-  loginAgePh: 'வயது',
-  loginPhoneLabel: 'தொலைபேசி எண்',
-  loginPhonePh: '+91 98765 43210',
-  loginPhoneBtn: 'தொலைபேசி எண்ணுடன் தொடரவும் →',
-  loginOr: 'அல்லது',
-  loginGoogleBtn: 'Google உடன் தொடரவும்',
-  loginErrorFields: 'உங்கள் பெயர், பிறந்த தேதி மற்றும் சரியான வயதை உள்ளிடவும்.',
-  loginErrorName: 'சரியான பெயரை உள்ளிடவும் (குறைந்தது 2 எழுத்துகள், எண்கள் அல்லது குறியீடுகள் இல்லாமல்).',
-  loginErrorDob: 'சரியான கடந்த பிறந்த தேதியை உள்ளிடவும்.',
-  loginErrorAge12: 'உள்நுழைய குறைந்தது 12 வயது பூர்த்தியாகியிருக்க வேண்டும்.',
-  loginErrorPhone: 'சரியான 10 இலக்க கைபேசி எண்ணை உள்ளிடவும் (6–9 இல் தொடங்க வேண்டும்).',
-  loginWelcome: 'வரவேற்கிறோம்,',
-  logoutLabel: 'வெளியேறு',
-  logoutToast: 'வெளியேறப்பட்டது',
-  // Overview
-  heroKicker: 'ரெயினோவா · வானிலை நிலை நுண்ணறிவு',
-  hero: 'மழை முறையை அறிந்து நம்பிக்கையுடன் திட்டமிடுங்கள்.',
-  heroText: 'விவசாயிகள், மாவட்டக் குழுக்கள் மற்றும் முன்னறிவிப்பாளர்கள் தெளிவான முடிவுகளை எடுக்க உதவும் ரெயினோவா பருவமழை வழிகாட்டுதல்.',
-  calendarBtn: 'பருவ நாட்காட்டி',
-  farmerBtn: 'விவசாயி வழிகாட்டுதல்',
-  statRegime: 'தற்போதைய வானிலை நிலை',
-  statRegimeNote: 'மாதிரி வகைப்பாடு',
-  statRain7: '7-நாள் மாதிரி மழை',
-  statSelectedLoc: 'தேர்ந்தெடுக்கப்பட்ட இடம்:',
-  statWatch: 'கண்காணிக்க வேண்டியவை',
-  statWatchNote: 'உயர்ந்த / அதிக கவனம் இடங்கள்',
-  statConf: 'மாதிரி நம்பகத்தன்மை',
-  statConfNote: 'மாதிரி நம்பகத்தன்மை மதிப்பெண்',
-  modelSeesTitle: 'மாதிரி காணும் நிலை',
-  modelSeesSub: 'வானிலை நிலைகளின் மாதிரி பகிர்வு',
-  nextMoveTitle: 'அடுத்த நடவடிக்கையைத் திட்டமிடுங்கள்',
-  nextMoveSub: 'பல்வேறு பயனர்களுக்கான விரைவு வழிகள்',
-  roles: [
-    ['🌱', 'விவசாயிகள்', 'விதைப்பு, மருந்து தெளிப்பு மற்றும் அறுவடை நேரங்கள்', 'farmer'],
-    ['⚑', 'மாவட்ட அதிகாரிகள்', 'மழை முறைகள் மற்றும் அபாயங்களைக் கண்காணிக்கவும்', 'disaster'],
-    ['▥', 'முன்னறிவிப்பாளர்கள்', 'மாதிரி செயல்திறனை ஒப்பிடவும்', 'scorecard'],
-    ['⌖', 'திட்டமிடுபவர்கள்', 'இந்திய மாநிலங்கள் மற்றும் மாவட்டங்களை ஆராயவும்', 'districts']
-  ],
-  outlookTitle: '7-நாள் மழை முன்னோட்டம்',
-  outlookSubPrefix: 'மாதிரி மதிப்புகள்',
-  outlookMonth: 'டிசம்பர் 2026',
-  openCalendar: 'நாட்காட்டியைத் திற ↗',
-  chance: '% வாய்ப்பு',
-  watchTitle: 'கண்காணிக்க வேண்டிய இடங்கள்',
-  watchSub: 'தேர்ந்தெடுக்கப்பட்ட மாநில / மண்டல மாதிரி அறிகுறிகள்',
-  viewAll: 'அனைத்தையும் பார் ↗',
-  sample7dSuffix: 'மி.மீ · 7-நாள் மாதிரி மழை',
-  clearerTitle: 'மழையைத் தெளிவாகப் புரிந்துகொள்ளும் வழி',
-  clearerSub: 'எண்களுக்குப் பின்னால் உள்ள வானிலை சூழலை இந்த நிலை வழங்குகிறது.',
-  clearerBody: '40 மி.மீ மழை என்பது வானிலை முறையைப் பொறுத்து வெவ்வேறு அர்த்தங்களைத் தரும். ரெயினோவா நாட்களை வானிலை நிலைகளாகப் பிரித்து, உள்ளூர் மழையையும் நம்பகத்தன்மையையும் இணைத்துத் தெளிவான புரிதலை வழங்குகிறது.',
-  understandProject: 'திட்டத்தைப் புரிந்துகொள்ளுங்கள் →',
-  // Calendar
-  illustrativeData: 'மாதிரி தரவு',
-  calTitle: 'பருவ நாட்காட்டி',
-  calDesc: 'மாதிரி பருவமழைக் காலத்தை நாள் வாரியாக ஆராயுங்கள். மழை வகை, நிலை மற்றும் நம்பகத்தன்மையைக் காண எந்தத் தேதியையும் தேர்ந்தெடுக்கவும்.',
-  calSeasonTag: 'ஜூன் – செப்டம்பர் 2027',
-  dailyRainUnit: 'தினசரி மழை · மி.மீ',
-  selectDateSub: 'மாதிரி விவரங்களைக் காண தேதியைத் தேர்ந்தெடுக்கவும்',
-  selectedDay: 'தேர்ந்தெடுக்கப்பட்ட நாள்',
-  mmPerDay: 'மி.மீ / நாள்',
-  rainProb: 'மழை வாய்ப்பு',
-  sampleConf: 'மாதிரி நம்பகத்தன்மை',
-  whyPatternTitle: 'ஏன் இந்த வானிலை முறை?',
-  whyPatternBody: 'இந்த மாதிரி மழை மதிப்புக்கு சூழலாகப் பயன்படுத்தப்படுகிறது. காட்டப்பட்டுள்ள தினசரி வரம்புகளின் அடிப்படையில் மழை வகை கணக்கிடப்படுகிறது.',
-  calDisclaimer: 'இந்தத் தேதி உருவாக்கப்பட்ட மாதிரி தரவு மட்டுமே; இது நேரடி முன்னறிவிப்பு அல்ல.',
-  fortnightTitle: 'இரு வார மழை முறை',
-  fortnightSub: 'முதல் இரண்டு வாரங்களுக்கான மாதிரி தினசரி அளவுகள்',
-  // Farmer
-  farmerTitle: 'விவசாயி உதவி',
-  farmerDesc: 'மாதிரி மழை முன்னோட்டத்தை நடைமுறைக் கேள்விகளாக மாற்றும் எளிய திட்டமிடல் வழிகாட்டி. உள்ளூர் வேளாண் மற்றும் அதிகாரப்பூர்வ ஆலோசனைகளை எப்போதும் உறுதிப்படுத்தவும்.',
-  buildPlan: 'உங்கள் செயல் திட்டத்தை உருவாக்குங்கள்',
-  buildPlanSub: 'செயல், பயிர் மற்றும் விருப்பமான மாதிரி தேதியைத் தேர்ந்தெடுக்கவும்',
-  step1: 'படி 01 · செயல்',
-  qActivity: 'நீங்கள் என்ன செய்யத் திட்டமிடுகிறீர்கள்?',
-  step2: 'படி 02 · பயிர்',
-  qCrop: 'எந்தப் பயிரில் பணிபுரிகிறீர்கள்?',
-  step3: 'படி 03 · தேதி',
-  qDate: 'விருப்பமான மாதிரி தேதியைத் தேர்ந்தெடுக்கவும்',
-  yourLoc: 'உங்கள் இடம்',
-  selectedLocLabel: 'தேர்ந்தெடுக்கப்பட்ட இடம்',
-  currentContext: 'தற்போதைய சூழல்:',
-  getGuidance: 'மாதிரி வழிகாட்டுதலைப் பெறுங்கள் →',
-  guidanceTag: 'மாதிரி வழிகாட்டுதல் · வேளாண் ஆலோசனை அல்ல',
-  moreSuitable: 'மிகவும் பொருத்தமானது',
-  waitReview: 'காத்திருந்து சரிபார்க்கவும்',
-  sampleRain: 'மாதிரி மழை',
-  illConf: 'மாதிரி நம்பகத்தன்மை',
-  whyGuidance: 'ஏன் இந்த வழிகாட்டுதல்?',
-  whyGuidanceBody: 'இந்த டெமோ செயல் வகை மற்றும் மழையை அடிப்படையாகக் கொண்ட சிறிய மாதிரி அட்டவணையைப் பயன்படுத்துகிறது. இது நேரடி வானிலை, மண் ஈரம் அல்லது பயிர் நிலை தரவைப் பயன்படுத்தாது. முடிவு எடுப்பதற்கு முன் அதிகாரப்பூர்வ முன்னறிவிப்பையும் வேளாண் அலுவலரையும் அணுகவும்.',
-  weatherWords: 'எளிய வானிலைச் சொற்கள்',
-  weatherWordsSub: 'ரெயினோவாவில் பயன்படுத்தப்படும் நிலை பெயர்களுக்கான சுருக்க வழிகாட்டி',
-  terms: [
-    ['செயலில் உள்ள பருவமழை', 'ஒரு பகுதியில் தொடர் மழையுடன் பரவலான பருவக்காற்று ஓட்டம்.'],
-    ['இடைவெளி பருவமழை', 'பருவமழை வலுவிழந்து அல்லது குறைந்த அளவில் பெய்யும் காலம்.'],
-    ['கனமழை', 'ஒரு நாளில் 64.5 மி.மீ முதல் 115.6 மி.மீ வரையிலான மழை அளவு.'],
-    ['குறைந்த காற்றழுத்த அமைப்பு', 'மழையை ஒருங்கிணைக்கும் குறைந்த காற்றழுத்தப் பரந்த பகுதி.']
-  ],
-  activities: { 'Sowing': 'விதைப்பு', 'Spraying': 'மருந்து தெளிப்பு', 'Harvesting': 'அறுவடை', 'Drying grain': 'தானியம் உலர்த்துதல்' },
-  crops: { 'Paddy': 'நெல்', 'Cotton': 'பருத்தி', 'Groundnut': 'நிலக்கடலை', 'Banana': 'வாழை', 'Other': 'மற்றவை' },
-  // Locations Explorer
-  locTitle: 'இந்தியா இட ஆய்வு',
-  locDesc: 'இந்தியாவின் அனைத்து மாநிலங்கள், யூனியன் பிரதேசங்கள் மற்றும் மாவட்டங்களை கீழிறங்கு பட்டியல் மூலம் தேர்ந்தெடுத்து மாதிரி மழை நிலைகளை ஆராயுங்கள்.',
-  labelCountry: 'நாடு',
-  labelState: 'மாநிலம் / யூனியன் பிரதேசம்',
-  labelDistrict: 'மாவட்டம்',
-  tnMapTitle: 'தமிழ்நாடு · மண்டலக் காட்சி',
-  tnMapSub: 'வரைபட முள் அல்லது பட்டியலில் இருந்து மாவட்டத்தைத் தேர்ந்தெடுக்கவும்',
-  tnMapNote: 'மாதிரி மண்டலக் காட்சி · அளவுகோலுக்கு ஏற்ப அல்ல',
-  stateSummaryTitle: 'மாநில / யூ.பி. மழைச் சுருக்கம்',
-  stateSummarySub: 'தேர்ந்தெடுக்கப்பட்ட பகுதியின் மாதிரி புள்ளிவிவரங்கள்',
-  stateKickerState: 'இந்திய மாநிலம்',
-  stateKickerUT: 'யூனியன் பிரதேசம்',
-  totalDistricts: 'மொத்த மாவட்டங்கள்',
-  avg7dRain: 'சராசரி 7-நாள் மழை',
-  dominantRegime: 'முதன்மை வானிலை நிலை',
-  attentionCount: 'உயர்ந்த / அதிக கவனம்',
-  stateSwitchTip: 'தமிழ்நாடு மண்டல வரைபடத்தைக் காண மாநிலப் பட்டியலில் தமிழ்நாட்டைத் தேர்ந்தெடுக்கவும்.',
-  locListTitle: 'மாவட்டப் பட்டியல்',
-  locsShown: 'மாவட்டங்கள் காட்டப்படுகின்றன',
-  searchLocPlaceholder: 'மாவட்டத்தைத் தேடு…',
-  noLocMatch: 'உங்கள் தேடலுக்குப் பொருந்தும் இடங்கள் இல்லை.',
-  profileTag: 'மாதிரி இட விவரக்குறிப்பு',
-  illRegime: 'மாதிரி வானிலை நிலை',
-  sample24: '24-மணி நேர மாதிரி',
-  sample7: '7-நாள் மாதிரி',
-  trendLabel: 'போக்கு:',
-  // Disaster
-  disTitle: 'பேரிடர் கண்காணிப்பு',
-  disDesc: 'மாவட்ட கண்காணிப்பு அறிகுறிகளையும் மழைத் தூண்டுதல்களையும் ஆராயும் முன்மாதிரி காட்சி. இது அவசர எச்சரிக்கை அமைப்பு அல்ல.',
-  disNotice: '<b>முன்மாதிரி மட்டும் — அதிகாரப்பூர்வ எச்சரிக்கை சேவை அல்ல.</b> கீழே உள்ள அபாய நிலைகள், மழைத் தூண்டுதல்கள் மற்றும் காலவரிசைகள் அனைத்தும் மாதிரி தரவுகளே. நேரடி எச்சரிக்கைகளுக்கு அதிகாரப்பூர்வ IMD மற்றும் மாவட்ட நிர்வாகத் தகவல்களைப் பயன்படுத்தவும்.',
-  riskLevelLabel: 'அபாய நிலை',
-  filterPlace: 'இடத்தின் பெயரால் வடிகட்டு…',
-  noAlertMatch: 'இந்த வடிப்பான்களுக்குப் பொருந்தும் மாதிரி தகவல்கள் இல்லை.',
-  selectedSampleItem: 'தேர்ந்தெடுக்கப்பட்ட மாதிரி தகவல்',
-  triggerTag: 'தூண்டுதல்',
-  monLevel: 'கண்காணிப்பு நிலை',
-  illTimeline: 'மாதிரி காலவரிசை',
-  whatToMonitor: 'கண்காணிக்க வேண்டியவை',
-  whatToMonitorSub: 'திட்டமிடல் சரிபார்ப்புப் பட்டியல்; அவசர அறிவுறுத்தல்கள் அல்ல',
-  disInsight: 'அதிகாரிகளின் அதிகாரப்பூர்வ எச்சரிக்கைகள் மற்றும் அறிவுறுத்தல்களை எப்போதும் பின்பற்றவும். கண்காணிப்புத் தகவல்கள் எவ்வாறு ஒழுங்கமைக்கப்படலாம் என்பதைக் காட்டும் மாதிரித் திரை மட்டுமே இது.',
-  // Scorecard
-  scoreTitle: 'மாதிரி மதிப்பீடு',
-  scoreDesc: 'அடிப்படை முன்னறிவிப்புகளையும் வானிலை நிலை அறிந்த திருத்தங்களையும் ஒப்பிடும் எளிய எடுத்துக்காட்டு. இவை மாதிரி எண்கள் மட்டுமே.',
-  scoreTag: 'மாதிரி அளவுகோல்கள் · சரிபார்க்கப்படாதவை',
-  scoreNotice: '<b>மாதிரி மதிப்பீட்டு அளவுகோல்கள் — சரிபார்க்கப்பட்ட முடிவுகள் அல்ல.</b> இந்த முன்மாதிரியுடன் உண்மையான முன்னறிவிப்பு காப்பகம் அல்லது நேரடி கண்காணிப்பு தரவு இணைக்கப்படவில்லை.',
-  rawForecast: 'அடிப்படை முன்னறிவிப்பு',
-  adjDemo: 'நிலை-திருத்தப்பட்ட டெமோ',
-  selectedView: 'தேர்ந்தெடுக்கப்பட்ட காட்சி:',
-  maeSubRaw: 'மாதிரி அடிப்படை மதிப்பு',
-  maeSubAdj: 'மாதிரி திருத்தப்பட்ட மதிப்பு',
-  rmseSub: 'மாதிரி பிழை அளவு',
-  probSkill: 'நிகழ்தகவு திறன்',
-  probSub: 'உயர்ந்த மதிப்பு சிறந்தது',
-  calibration: 'சீரமைப்புத் துல்லியம்',
-  calSub: 'மாதிரி நம்பகத்தன்மை',
-  rainComp: 'மழை ஒப்பீடு',
-  rainCompSub: 'ஏழு நாள் மாதிரி ஒப்பீடு · உண்மையான வானிலை அல்ல',
-  sampleRef: 'மாதிரி குறிப்பு',
-  chartAxis: 'மாதிரி மழைக் குறியீடு',
-  howToRead: 'அளவுகோல்களைப் படிப்பது எப்படி',
-  howToReadSub: 'எளிய தமிழில் அளவுகோல் விளக்கங்கள்',
-  metricDefs: [
-    ['MAE', 'முன்னறிவிப்புப் பிழையின் சராசரி அளவு.', 'குறைந்தது சிறந்தது'],
-    ['RMSE', 'பெரிய பிழைகளை அதிகமாகக் கணக்கிடும் அளவு.', 'குறைந்தது சிறந்தது'],
-    ['நிகழ்தகவு திறன்', 'மழை-நிகழ்தகவு கணிப்பு எவ்வளவு பயனுள்ளது.', 'உயர்ந்தது சிறந்தது'],
-    ['சீரமைப்பு', 'குறிப்பிட்ட நிகழ்தகவுகள் முடிவுகளுடன் பொருந்துகிறதா.', '1-க்கு அருகில்']
-  ],
-  regimeTableTitle: 'வானிலை நிலை வாரியான மாதிரி அட்டவணை',
-  regimeTableSub: 'மாதிரி மதிப்புகள் மட்டுமே · சரிபார்ப்புத் தரவு இணைக்கப்படவில்லை',
-  tableHeaders: ['வானிலை நிலை', 'MAE (மி.மீ)', 'RMSE (மி.மீ)', 'நிகழ்தகவு திறன்', 'சீரமைப்பு'],
-  // About
-  aboutTitle: 'ரெயினோவா பற்றி',
-  aboutDesc: 'வானிலை நிலைகள் மழை முன்னறிவிப்புகளுக்கு எவ்வாறு சூழலைச் சேர்க்கின்றன என்பதை ஆராயும் மாணவர் முன்மாதிரி.',
-  whyProject: 'ஏன் ரெயினோவா?',
-  whyP1: 'மழை முன்னறிவிப்புகள் பெரும்பாலும் ஒரு எண் அல்லது சதவீதமாகவே தெரிவிக்கப்படுகின்றன. ஆனால் செயலில் உள்ள பருவமழை, இடைவெளி காலம், குறைந்த காற்றழுத்தம் அல்லது கடலோர/மலை சூழலில் மழை வெவ்வேறு விதமாகச் செயல்படுகிறது. வானிலை அமைப்பையும் உள்ளூர் சூழலையும் பொறுத்து ஒரே மழை அளவு வெவ்வேறு திட்டமிடல் கேள்விகளை எழுப்பும்.',
-  whyP2: 'ரெயினோவா (பருவமழை நிலை முன்னறிவிப்பு) ஒரு நிலை-அறிந்த பின்-செயலாக்கக் கருத்தை ஆராய்கிறது: முதலில் பரந்த வானிலை முறையைக் கண்டறிந்து, பின்னர் அந்தச் சூழலைக் கொண்டு உள்ளூர் மழை வழிகாட்டுதலைத் தெளிவுபடுத்துவதே இதன் நோக்கமாகும்.',
-  whoBenefit: 'யார் பயனடையலாம்?',
-  howWorks: 'கருத்து எவ்வாறு செயல்படுகிறது',
-  howWorksSub: 'திட்டத்தின் எளிய விளக்கம்',
-  aboutSteps: [
-    ['01', 'வானிலை முறையைப் படித்தல்', 'செயலில் உள்ள பருவமழை, இடைவெளி அல்லது குறைந்த காற்றழுத்தம் என நிலைகளைப் பிரித்தல்.'],
-    ['02', 'உள்ளூர் மழையைப் புரிந்துகொள்ளுதல்', 'இந்திய மாநிலங்கள் மற்றும் மாவட்டங்களுக்கான மழை அளவு, நிகழ்தகவு மற்றும் நிலையை இணைத்துப் பார்த்தல்.'],
-    ['03', 'பயனுள்ள சூழலைத் தெரிவித்தல்', 'பல்வேறு திட்டமிடல் தேவைகளுக்கு ஏற்ற எளிய மொழியில் தகவலை வழங்குதல்.']
-  ],
-  dailyCats: 'தினசரி மழை வகைகள்',
-  dailyCatsSub: 'இந்த முன்மாதிரியில் பயன்படுத்தப்படும் வகைப்பாடு வரம்புகள்',
-  impLimits: 'முக்கிய வரம்புகள்',
-  impLimitsSub: 'எந்தத் திரையையும் விளக்கும் முன் படிக்கவும்',
-  impLimitsBody: '<b>டெமோ மட்டும் · நேரடி முன்னறிவிப்பு அல்ல.</b><br>இந்தத் திட்டத்தில் உள்ள அனைத்துத் தேதிகள், மழை அளவுகள், இடங்கள், அபாய நிலைகள், நம்பகத்தன்மை மதிப்பெண்கள் மற்றும் மாதிரி அளவுகோல்கள் அனைத்தும் மாதிரி தரவுகளே. இது நேரடி வானிலை அவதானிப்புகள் அல்லது அதிகாரப்பூர்வ முன்னறிவிப்பு சேவைகளுடன் இணைக்கப்படவில்லை. அவசர, வேளாண் அல்லது உள்கட்டமைப்பு முடிவுகளுக்கு இதைப் பயன்படுத்தக் கூடாது. எப்போதும் அதிகாரப்பூர்வ IMD அறிவிப்புகள், மாவட்ட நிர்வாகம் மற்றும் வேளாண் நிபுணர்களை அணுகவும்.',
-  sihCardTitle: 'ரெயினோவா · SIH 2026 · SIH26080',
-  sihCardSub: 'பருவமழை நிலை முன்னறிவிப்பு',
-  sihQuote: '“ஒரு வானிலை முறையில் துல்லியமான மழை முன்னறிவிப்பு.”',
-  teamMember: 'குழு உறுப்பினர்',
-  teamNames: ['ஜெய்தேவ் E', 'ஜஸ்வந்த் M P', 'ஜீவன் D'],
-  toastGuidance: 'மாதிரி வழிகாட்டுதல் உருவாக்கப்பட்டது',
-  toastLocChanged: 'இடம் மாற்றப்பட்டது:'
-};
-
-const LANGS = ['en', 'ta', 'te', 'kn', 'ml', 'hi'];
-function getSavedLang() {
-  try {
-    const saved = localStorage.getItem('rainova_lang');
-    return LANGS.includes(saved) ? saved : 'en';
-  } catch (e) {
-    return 'en';
-  }
-}
-
-function getSavedTheme() {
-  try {
-    return localStorage.getItem('rainova_theme') === 'dark' ? 'dark' : 'light';
-  } catch (e) {
-    return 'light';
-  }
-}
-
-const I18N = { ta: TA, ...EXTRA_I18N };
-
-const state = {
-  page: 'overview',
-  country: 'india',
-  stateId: 'tamil_nadu',
-  district: 'coimbatore',
-  lang: getSavedLang(),
-  theme: getSavedTheme(),
-  month: 'jun',
-  selectedDay: 12,
-  activity: 'Sowing',
-  crop: 'Paddy',
-  date: '2027-06-18',
-  farmerResult: false,
-  search: '',
-  districtFocus: 'coimbatore',
-  risk: 'All',
-  alert: 'a1',
-  scoreMode: 'adjusted',
-  menu: false
-};
-
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const isTa = () => state.lang === 'ta';
-const L = () => I18N[state.lang] || null;
-const T = (key, enVal) => (L() && L()[key] !== undefined ? L()[key] : enVal);
-const unitMM = () => (L()?.unitMM || (isTa() ? 'மி.மீ' : 'mm'));
-const trRegime = r => (L()?.regime?.[r] || (isTa() ? (REGIME_TA[r] || r) : r));
-const trRisk = r => (L()?.risk?.[r] || (isTa() ? (RISK_TA[r] || r) : r));
-const trTrend = t => (L()?.trend?.[t] || (isTa() ? (TREND_TA[t] || t) : t));
-const locName = l => (isTa() ? (l.nameTa || l.name) : l.name);
-const locRegion = l => (isTa() ? (l.regionTa || l.region) : l.region);
-const locTakeaway = l => (isTa() ? (l.takeawayTa || l.takeaway) : l.takeaway);
-const stateLabel = s => (L()?.stateNames?.[s.id] || (isTa() ? (s.nameTa || s.name) : s.name));
-
-function getStatesOrRegions() {
-  return INDIA_STATES;
-}
-
-function currentStateObj() {
-  const list = getStatesOrRegions();
-  return list.find(s => s.id === state.stateId) || list[0];
-}
-
-function currentDistrictList(stateObj = currentStateObj()) {
-  return stateObj.districts || stateObj.locations || [];
-}
-
-function allLocations() {
-  const out = [];
-  for (const s of INDIA_STATES) out.push(...s.districts);
-  return out;
-}
-
-function district() {
-  const list = currentDistrictList();
-  return list.find(d => d.id === state.district) || allLocations().find(d => d.id === state.district) || list[0];
-}
-
-function districtBy(id) {
-  return allLocations().find(d => d.id === id) || currentDistrictList()[0];
-}
-
-function hashStr(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h >>> 0);
-}
-
-function seeded(n) {
-  const x = Math.sin(n * 12.9898) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-function category(mm) {
-  if (mm < 2.5) return RAIN[0];
-  if (mm < 15.6) return RAIN[1];
-  if (mm < 35.6) return RAIN[2];
-  if (mm < 64.5) return RAIN[3];
-  if (mm < 115.6) return RAIN[4];
-  return RAIN[5];
-}
-
-function locationForecastDays(loc) {
-  const locSeed = hashStr(loc.id) % 5000;
-  const datesEn = ['6 Dec', '7 Dec', '8 Dec', '9 Dec', '10 Dec', '11 Dec', '12 Dec'];
-  const datesTa = ['6 டிச', '7 டிச', '8 டிச', '9 டிச', '10 டிச', '11 டிச', '12 டிச'];
-  const dates = L()?.decDates || (isTa() ? datesTa : datesEn);
-  const wdays = L()?.weekdays || (isTa() ? WEEKDAYS_TA : WEEKDAYS_EN);
-  const scale = Math.max(0.35, loc.rain7 / 86.4);
-  return WEEKDAYS_EN.map((dayEn, idx) => {
-    const r = seeded(locSeed + idx * 17);
-    const mm = Math.round((1.5 + r * 28 * scale) * 10) / 10;
-    const prob = Math.min(96, Math.round(18 + mm * 1.15 + seeded(locSeed + idx * 5) * 14));
-    return {
-      day: wdays[idx] || dayEn,
-      date: dates[idx] || datesEn[idx],
-      mm,
-      prob
-    };
-  });
-}
-
-function monthDays(month) {
-  const loc = district();
-  const locOffset = hashStr(loc.id) % 1000;
-  const out = [];
-  for (let d = 1; d <= month.days; d++) {
-    const seed = month.index * 40 + d + locOffset;
-    const roll = seeded(seed);
-    const regime = roll < 0.38 ? 'Active monsoon' : roll < 0.62 ? 'Break monsoon' : roll < 0.78 ? 'Low / depression' : roll < 0.92 ? 'Coastal / hill' : 'Western disturbance';
-    const base = { 'Active monsoon': 22, 'Break monsoon': 2, 'Low / depression': 60, 'Coastal / hill': 30, 'Western disturbance': 12 }[regime];
-    const mm = Math.round(base * (0.3 + seeded(seed + 7) * 1.9) * 10) / 10;
-    const weekday = new Date(Date.UTC(2027, month.index, d)).getUTCDay();
-    out.push({
-      day: d,
-      weekday,
-      mm,
-      regime,
-      prob: Math.min(95, Math.round(20 + mm * 0.9 + seeded(seed + 3) * 15)),
-      confidence: Math.round(60 + seeded(seed + 11) * 30)
-    });
-  }
-  return out;
-}
-
-function rainLabel(r) {
-  return L()?.rainLabels?.[r.key] || (isTa() ? r.labelTa : r.label);
-}
-
-function rainRange(r) {
-  return L()?.rainRanges?.[r.key] || (isTa() ? r.rangeTa : r.range);
-}
-
-function rainBadge(mm) {
-  const r = category(mm);
-  return `<span class="rain-label ${r.class}">${rainLabel(r)}</span>`;
-}
-
-function riskBadge(r) {
-  const cls = r === 'High attention' ? 'risk-high' : r === 'Elevated' ? 'risk-elevated' : 'risk-monitor';
-  return `<span class="risk ${cls}">${trRisk(r)}</span>`;
-}
-
-function intro(title, desc, tag) {
-  const t = tag || T('illustrativeData', 'ILLUSTRATIVE DATA');
-  return `<div class="page-intro"><div><h2>${title}</h2><p>${desc}</p></div><span class="tag">${t}</span></div>`;
-}
-
-function cardHead(title, sub = '', right = '') {
-  return `<div class="section-head"><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${right}</div>`;
-}
-
-function navLabel(key, label) {
-  return T(key, label);
-}
-
-function countryOptionsHtml() {
-  return `<option value="india" selected>${T('countryIndia', 'India')}</option>`;
-}
-
-function stateOptionsHtml() {
-  const cur = currentStateObj();
-  const states = INDIA_STATES.filter(s => s.type === 'state');
-  const uts = INDIA_STATES.filter(s => s.type === 'ut');
-  return `<optgroup label="${T('optStates', 'States (28)')}">${states.map(s => `<option value="${s.id}" ${s.id === cur.id ? 'selected' : ''}>${esc(stateLabel(s))}</option>`).join('')}</optgroup>
-          <optgroup label="${T('optUTs', 'Union Territories (8)')}">${uts.map(s => `<option value="${s.id}" ${s.id === cur.id ? 'selected' : ''}>${esc(stateLabel(s))}</option>`).join('')}</optgroup>`;
-}
-
-function districtOptionsHtml() {
-  const list = currentDistrictList();
-  return list.map(d => `<option value="${d.id}" ${d.id === state.district ? 'selected' : ''}>${esc(locName(d))}</option>`).join('');
-}
-
-function renderShell() {
-  document.documentElement.lang = state.lang;
-  document.title = T('pageTitleDoc', 'Rainova');
-
-  $('#brandTitle').textContent = T('brandTitle', 'RAINOVA');
-  $('#brandSub').textContent = T('brandSub', 'MONSOON REGIME FORECAST');
-  $('#sidebarCaption').textContent = T('sidebarCaption', 'WORKSPACE');
-  $('#seasonTitle').textContent = T('seasonTitle', 'Monsoon season');
-  $('#seasonDates').textContent = T('seasonDates', 'June – September 2027');
-  $('#sidebarTagline').innerHTML = T('sidebarTagline', 'Smarter rain forecasts,<br>one weather pattern at a time.');
-
-  $('#sideNav').innerHTML = NAV.map(([key, icon, label]) =>
-    `<button class="nav-link ${state.page === key ? 'active' : ''}" data-page="${key}"><span class="nav-icon">${icon}</span>${navLabel(key, label)}</button>`
-  ).join('');
-  $('#mobileNav').innerHTML = NAV.slice(0, 5).map(([key, icon, label]) =>
-    `<button data-page="${key}" class="${state.page === key ? 'active' : ''}"><span>${icon}</span><span>${navLabel(key, label)}</span></button>`
-  ).join('');
-
-  $('#countrySelect').innerHTML = countryOptionsHtml();
-  $('#stateSelect').innerHTML = stateOptionsHtml();
-  $('#districtSelect').innerHTML = districtOptionsHtml();
-
-  $('#countrySelect').setAttribute('aria-label', T('selectCountry', 'Select country'));
-  $('#stateSelect').setAttribute('aria-label', T('selectState', 'Select state or union territory'));
-  $('#districtSelect').setAttribute('aria-label', T('selectDistrict', 'Select district'));
-  $('#countryLabel').textContent = T('selectCountry', 'Select country');
-  $('#stateLabel').textContent = T('selectState', 'Select state or union territory');
-  $('#locationLabel').textContent = T('selectDistrict', 'Select district');
-
-  const langSel = $('#langSelect');
-  if (langSel) langSel.value = state.lang;
-  applyTheme(state.theme);
-  const shareBtn = $('#shareBtn');
-  if (shareBtn) {
-    const shareLbl = T('shareLabel', 'Share link');
-    shareBtn.setAttribute('aria-label', shareLbl);
-    shareBtn.setAttribute('title', shareLbl);
-  }
-  const logoutBtn = $('#logoutBtn');
-  if (logoutBtn) {
-    const outLbl = T('logoutLabel', 'Sign out');
-    logoutBtn.setAttribute('aria-label', outLbl);
-    logoutBtn.setAttribute('title', outLbl);
-  }
-  $('#menuToggle').setAttribute('aria-label', isTa() ? 'வழிசெலுத்தலைத் திற' : 'Open navigation');
-  $('#sideNav').setAttribute('aria-label', isTa() ? 'முதன்மை வழிசெலுத்தல்' : 'Main navigation');
-  $('#mobileNav').setAttribute('aria-label', isTa() ? 'மொபைல் வழிசெலுத்தல்' : 'Mobile navigation');
-  const brandEl = document.querySelector('.brand');
-  if (brandEl) brandEl.setAttribute('aria-label', `${T('brandTitle', 'Rainova')} home`);
-  $('#demoText').textContent = T('demo', 'DEMO · Sample data only');
-
-  const title = NAV.find(n => n[0] === state.page)?.[2] || 'Overview';
-  $('#pageTitle').textContent = navLabel(state.page, title);
-  $('#crumb').textContent = T('crumb', 'RAINOVA · WEATHER INTELLIGENCE');
-}
-
-function home() {
-  const loc = district();
-  const list = currentDistrictList();
-  const watchList = list.filter(d => d.risk !== 'Monitor');
-  const watch = (watchList.length ? watchList : list).slice(0, 4);
-  const days = locationForecastDays(loc);
-  const shares = [
-    ['Active monsoon', 38, '#0b4f8a'],
-    ['Break monsoon', 24, '#1f6f96'],
-    ['Low / depression', 16, '#10285c'],
-    ['Coastal / hill', 14, '#0c6478'],
-    ['Western disturbance', 8, '#3d5683']
-  ];
-  const roles = T('roles', [
-    ['🌱', 'Farmers', 'Sowing, spraying and harvest windows', 'farmer'],
-    ['⚑', 'District officers', 'Monitor rainfall patterns and risks', 'disaster'],
-    ['▥', 'Forecasters', 'Compare model performance', 'scorecard'],
-    ['⌖', 'Planners', 'Browse India states and districts', 'districts']
-  ]);
-
-  return `<section class="hero">
-    <div class="hero-copy">
-      <div class="hero-kicker"><span>◉</span> ${T('heroKicker', 'RAINOVA · WEATHER INTELLIGENCE')}</div>
-      <h2>${T('hero', 'See the rain pattern. Plan with confidence.')}</h2>
-      <p>${T('heroText', 'Regime-aware rainfall guidance by Rainova to help farmers, district teams and forecasters make clearer local decisions.')}</p>
-      <div class="hero-actions">
-        <button class="btn btn-primary" data-page="calendar">${T('calendarBtn', 'Explore season calendar')} ↗</button>
-        <button class="btn btn-ghost" data-page="farmer">${T('farmerBtn', 'Get farmer guidance')} →</button>
-      </div>
-    </div>
-    <div class="hero-art" aria-hidden="true"><div class="sun"></div><div class="cloud"></div><div class="rain"></div></div>
-  </section>
-
-  <section class="stats-grid">
-    <article class="stat-card">
-      <div class="stat-top">${T('statRegime', 'Current regime')} <span class="stat-icon">☁</span></div>
-      <div class="stat-value" style="font-size:20px">${esc(trRegime(loc.regime))}</div>
-      <div class="stat-note">${T('statRegimeNote', 'Illustrative classification')}</div>
-    </article>
-    <article class="stat-card">
-      <div class="stat-top">${T('statRain7', '7-day sample rainfall')} <span class="stat-icon">☂</span></div>
-      <div class="stat-value">${loc.rain7} <small style="font-size:12px">${unitMM()}</small></div>
-      <div class="stat-note">${T('statSelectedLoc', 'Selected location:')} ${esc(locName(loc))}</div>
-    </article>
-    <article class="stat-card">
-      <div class="stat-top">${T('statWatch', 'Locations to watch')} <span class="stat-icon">⚑</span></div>
-      <div class="stat-value">${watchList.length}</div>
-      <div class="stat-note">${esc(stateLabel(currentStateObj()))} · ${T('statWatchNote', 'Elevated / high')}</div>
-    </article>
-    <article class="stat-card">
-      <div class="stat-top">${T('statConf', 'Model confidence')} <span class="stat-icon">◉</span></div>
-      <div class="stat-value">${loc.confidence}%</div>
-      <div class="stat-note">${T('statConfNote', 'Illustrative confidence score')}</div>
-    </article>
-  </section>
-
-  <section class="section-grid">
-    <article class="card">
-      ${cardHead(T('modelSeesTitle', 'What the model sees'), T('modelSeesSub', 'Illustrative distribution across weather regimes'))}
-      <div class="regime-bar">${shares.map(s => `<span style="width:${s[1]}%;background:${s[2]}" title="${esc(trRegime(s[0]))} ${s[1]}%"></span>`).join('')}</div>
-      <div class="legend-grid">${shares.map(s => `<div class="legend-row"><i class="legend-dot" style="background:${s[2]}"></i>${esc(trRegime(s[0]))} <b style="margin-left:auto;color:var(--ink)">${s[1]}%</b></div>`).join('')}</div>
-    </article>
-    <article class="card">
-      ${cardHead(T('nextMoveTitle', 'Plan your next move'), T('nextMoveSub', 'Quick pathways for different users'))}
-      <div class="role-grid">${roles.map(r => `<button class="role-card" data-page="${r[3]}"><span class="role-icon">${r[0]}</span><span><b>${r[1]}</b><small>${r[2]}</small></span></button>`).join('')}</div>
-    </article>
-  </section>
-
-  <section class="card" style="margin-top:16px">
-    ${cardHead(
-      T('outlookTitle', '7-day rainfall outlook'),
-      `${T('outlookSubPrefix', 'Sample values')} · ${esc(locName(loc))} (${esc(stateLabel(currentStateObj()))}) · ${T('outlookMonth', 'December 2026')}`,
-      `<button class="text-link" data-page="calendar">${T('openCalendar', 'Open calendar ↗')}</button>`
-    )}
-    <div class="forecast-grid">${days.map(d => `<div class="forecast-day"><b>${d.day}</b><small>${d.date}</small><div class="forecast-mm">${d.mm}<small style="font:10px inherit;color:#8296a6"> ${unitMM()}</small></div>${rainBadge(d.mm)}<small style="margin:8px 0 0">${d.prob}${T('chance', '% chance')}</small></div>`).join('')}</div>
-  </section>
-
-  <section class="section-grid">
-    <article class="card">
-      ${cardHead(T('watchTitle', 'Locations to watch'), `${esc(stateLabel(currentStateObj()))} · ${T('watchSub', 'Selected illustrative signals')}`, `<button class="text-link" data-page="disaster">${T('viewAll', 'View all ↗')}</button>`)}
-      ${watch.map(d => `<div class="watch-row"><div><b>${esc(locName(d))}</b><small>${d.rain7} ${T('sample7dSuffix', 'mm · sample 7-day rainfall')}</small></div>${riskBadge(d.risk)}</div>`).join('')}
-    </article>
-    <article class="card">
-      ${cardHead(T('clearerTitle', 'A clearer way to read rainfall'), T('clearerSub', 'The regime provides context around the number.'))}
-      <div class="insight">${T('clearerBody', 'A 40 mm rainfall day can mean different things depending on the weather pattern. Rainova groups days into regimes, then presents local rainfall and confidence together to support better interpretation.')}</div>
-      <button class="btn btn-soft" style="margin-top:15px" data-page="about">${T('understandProject', 'Understand the project →')}</button>
-    </article>
-  </section>`;
-}
-
-function calendarPage() {
-  const m = MONTHS.find(x => x.key === state.month) || MONTHS[0];
-  const monthLabel = x => (L()?.months?.[x.key] || (isTa() ? x.nameTa : x.name));
-  const mName = monthLabel(m);
-  const days = monthDays(m);
-  const selected = days.find(x => x.day === state.selectedDay) || days[0];
-  const weekdays = L()?.weekdays || (isTa() ? WEEKDAYS_TA : WEEKDAYS_EN);
-  const loc = district();
-
-  const cells = Array.from({ length: days[0].weekday }, () => '<div class="day-cell blank"></div>');
-  cells.push(...days.map(d => `<button class="day-cell ${d.day === state.selectedDay ? 'selected' : ''}" data-day="${d.day}" aria-label="${mName} ${d.day}: ${d.mm} ${unitMM()}, ${rainLabel(category(d.mm))}"><span class="day-num">${d.day}</span><span class="day-mark" style="background:${category(d.mm).color}"></span><span class="day-mm">${d.mm} ${unitMM()}</span></button>`));
-  const week = days.slice(0, 14);
-
-  return `${intro(
-    T('calTitle', 'Season calendar'),
-    T('calDesc', 'Explore the illustrative monsoon season day by day. Select any date to inspect its rainfall class, regime and confidence.'),
-    T('calSeasonTag', 'JUNE – SEPTEMBER 2027')
-  )}
-  <div class="toolbar">
-    <div class="tab-group">${MONTHS.map(x => `<button class="tab ${state.month === x.key ? 'active' : ''}" data-month="${x.key}">${monthLabel(x)}</button>`).join('')}</div>
-    <span class="tag">${esc(locName(loc))} · ${T('dailyRainUnit', 'Daily rainfall · mm')}</span>
-  </div>
-  <div class="calendar-layout">
-    <article class="card calendar-card">
-      ${cardHead(`${mName} 2027`, T('selectDateSub', 'Select a date to view its sample details'))}
-      <div class="calendar-grid">${weekdays.map(d => `<div class="weekday">${d}</div>`).join('')}${cells.join('')}</div>
-      <div class="calendar-legend">${RAIN.map(r => `<span><i style="background:${r.color}"></i>${rainLabel(r)}</span>`).join('')}</div>
-    </article>
-    <aside class="card">
-      ${cardHead(T('selectedDay', 'Selected day'), `${mName} ${selected.day}, 2027`)}
-      <span class="tag">${esc(trRegime(selected.regime))}</span>
-      <div class="detail-number">${selected.mm} <small style="font:12px inherit;color:#8496a4">${T('mmPerDay', 'mm / day')}</small></div>
-      ${rainBadge(selected.mm)}
-      <div class="detail-meta">
-        <div class="mini-metric"><small>${T('rainProb', 'Rain probability')}</small><b>${selected.prob}%</b></div>
-        <div class="mini-metric"><small>${T('sampleConf', 'Sample confidence')}</small><b>${selected.confidence}%</b></div>
-      </div>
-      <div class="insight"><b>${T('whyPatternTitle', 'Why this pattern?')}</b><br>${L() ? `${esc(trRegime(selected.regime))} — ${T('whyPatternBody', '')}` : `${esc(selected.regime)} conditions are used as the context for this illustrative rainfall value. The rain class is calculated using the displayed daily thresholds.`}</div>
-      <p style="font-size:9px;color:#899aa7;line-height:1.6;margin-top:14px">${T('calDisclaimer', 'This date is generated sample data and is not an operational forecast.')}</p>
-    </aside>
-  </div>
-  <article class="card" style="margin-top:15px">
-    ${cardHead(T('fortnightTitle', 'Fortnight rainfall pattern'), T('fortnightSub', 'Illustrative daily totals for the first two weeks'))}
-    <div class="bar-chart">${week.map(d => `<div class="bar-col"><div class="bar-fill" style="height:${Math.max(4, Math.min(100, d.mm / 80 * 100))}%;background:${category(d.mm).color}" title="${d.mm} ${unitMM()}"></div><small>${d.day}</small></div>`).join('')}</div>
-  </article>`;
-}
-
-function farmerPage() {
-  const activities = ['Sowing', 'Spraying', 'Harvesting', 'Drying grain'];
-  const crops = ['Paddy', 'Cotton', 'Groundnut', 'Banana', 'Other'];
-  const dates = ['2027-06-18', '2027-06-21', '2027-06-24', '2027-06-27'];
-  const datesTa = ['18 ஜூன், 2027', '21 ஜூன், 2027', '24 ஜூன், 2027', '27 ஜூன், 2027'];
-  const dval = Math.max(0, dates.indexOf(state.date));
-  const loc = district();
-  const isSuitable = (state.activity === 'Drying grain' || state.activity === 'Harvesting') ? (dval === 0 || dval === 2) : (dval === 1);
-  const verdict = state.farmerResult ? (isSuitable ? T('moreSuitable', 'More suitable') : T('waitReview', 'Wait and review')) : '';
-  const actLabel = a => (L()?.activities?.[a] || a);
-  const cropLabel = c => (L()?.crops?.[c] || c);
-  const terms = T('terms', [
-    ['Active monsoon', 'Widespread monsoon flow with repeated rain over an area.'],
-    ['Break spell', 'A period when monsoon rain becomes weaker or less widespread.'],
-    ['Heavy rainfall', 'A daily total from 64.5 mm to below 115.6 mm.'],
-    ['Low-pressure system', 'A broad area of lower air pressure that can organise rain.']
-  ]);
-
-  const resultBody = isTa()
-    ? `<b>${esc(locName(loc))}</b> (${esc(stateLabel(currentStateObj()))}) பகுதியில் <b>${esc(cropLabel(state.crop))}</b> பயிருக்கு <b>${esc(actLabel(state.activity))}</b> பணிக்கு தேர்ந்தெடுக்கப்பட்ட மாதிரி தேதி உள்ளூர் சரிபார்ப்பு தேவைப்படும் மழைச் சூழலைக் காட்டுகிறது. ${state.activity === 'Drying grain' ? 'முழு உலர்ந்த காலம், ஈரப்பதம் மற்றும் உள்ளூர் தரை நிலையைச் சரிபார்க்கவும்.' : 'செயல்படும் முன் மழை வாய்ப்பு, மண் ஈரம் மற்றும் பயிர் நிலையைக் கருத்தில் கொள்ளவும்.'}`
-    : `For <b>${esc(actLabel(state.activity))}</b> · <b>${esc(cropLabel(state.crop))}</b> · <b>${esc(locName(loc))}</b> (${esc(stateLabel(currentStateObj()))}), the selected sample date shows a rainfall context that may need local review.`;
-
-  return `${intro(
-    T('farmerTitle', 'Farmer help'),
-    T('farmerDesc', 'A simple planning guide that translates the sample rainfall outlook into practical questions. Always confirm conditions with local agricultural and official advisories.')
-  )}
-  <div class="card">
-    ${cardHead(T('buildPlan', 'Build your activity plan'), T('buildPlanSub', 'Choose an activity, crop and preferred sample date'))}
-    <div class="form-grid">
-      <section><div class="wizard-step">${T('step1', 'STEP 01 · ACTIVITY')}</div><label class="field-label">${T('qActivity', 'What are you planning to do?')}</label><div class="choice-grid">${activities.map(a => `<button class="choice ${state.activity === a ? 'active' : ''}" data-activity="${a}">${actLabel(a)}</button>`).join('')}</div></section>
-      <section><div class="wizard-step">${T('step2', 'STEP 02 · CROP')}</div><label class="field-label">${T('qCrop', 'Which crop are you working with?')}</label><div class="choice-grid">${crops.map(c => `<button class="choice ${state.crop === c ? 'active' : ''}" data-crop="${c}">${cropLabel(c)}</button>`).join('')}</div></section>
-      <section><div class="wizard-step">${T('step3', 'STEP 03 · DATE')}</div><label class="field-label" for="farmerDate">${T('qDate', 'Choose a preferred sample date')}</label><select class="field-select" id="farmerDate">${dates.map((d, i) => `<option value="${d}" ${state.date === d ? 'selected' : ''}>${isTa() ? datesTa[i] : new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} · ${[18.4, 4.2, 42.8, 1.2][i]} ${unitMM()}</option>`).join('')}</select></section>
-      <section><div class="wizard-step">${T('yourLoc', 'YOUR LOCATION')}</div><label class="field-label">${T('selectedLocLabel', 'Selected location')}</label><div class="insight"><b>${esc(locName(loc))}</b> · ${esc(stateLabel(currentStateObj()))}<br>${T('currentContext', 'Current context:')} ${esc(trRegime(loc.regime))}. ${T('sampleConf', 'Sample confidence')} ${loc.confidence}%.</div></section>
-    </div>
-    <div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn btn-blue" data-action="farmer-submit">${T('getGuidance', 'Get sample guidance →')}</button></div>
-    ${state.farmerResult ? `<div class="result-card"><span class="result-label">${T('guidanceTag', 'ILLUSTRATIVE GUIDANCE · NOT AGRONOMIC ADVICE')}</span><h3>${verdict}</h3><p>${resultBody}</p><div class="detail-meta"><div class="mini-metric"><small>${T('sampleRain', 'Sample rainfall')}</small><b>${[18.4, 4.2, 42.8, 1.2][dval]} ${unitMM()}</b></div><div class="mini-metric"><small>${T('illConf', 'Illustrative confidence')}</small><b>${[82, 76, 79, 68][dval]}%</b></div></div><details><summary style="cursor:pointer;font-size:11px;font-weight:700;color:#155b83">${T('whyGuidance', 'Why this guidance?')}</summary><p>${T('whyGuidanceBody', 'This demo uses a small sample table based on activity type and rainfall. It does not use live weather, soil, crop-stage or local extension-service data. Check an official forecast and speak with a local agricultural officer before making decisions.')}</p></details></div>` : ''}
-  </div>
-  <section class="card" style="margin-top:15px">
-    ${cardHead(T('weatherWords', 'Weather words made simple'), T('weatherWordsSub', 'A quick guide to the regime labels used in Rainova'))}
-    <div class="terms-grid">${terms.map(([t, p]) => `<div class="term"><b>${t}</b><p>${p}</p></div>`).join('')}</div>
-  </section>`;
-}
-
+// Geographic bounds [minLat, maxLat, minLon, maxLon] for SVG state pin mapping
 const STATE_GEO_BOUNDS = {
   andhra_pradesh: [12.6, 19.1, 76.7, 84.8],
   arunachal_pradesh: [26.6, 29.5, 91.5, 97.4],
@@ -865,21 +173,18 @@ const STATE_GEO_BOUNDS = {
 };
 
 const DISTRICT_LATLON = {
-  // Maharashtra
   'maharashtra__mumbai_city': [18.94, 72.83], 'maharashtra__mumbai_suburban': [19.12, 72.87],
   'maharashtra__pune': [18.52, 73.86], 'maharashtra__nagpur': [21.15, 79.09],
   'maharashtra__nashik': [20.00, 73.78], 'maharashtra__thane': [19.22, 72.98],
   'maharashtra__kolhapur': [16.70, 74.24], 'maharashtra__chhatrapati_sambhajinagar': [19.88, 75.34],
   'maharashtra__solapur': [17.66, 75.91], 'maharashtra__amravati': [20.93, 77.75],
   'maharashtra__ratnagiri': [16.99, 73.31],
-  // Karnataka
   'karnataka__bengaluru_urban': [12.97, 77.59], 'karnataka__bengaluru_rural': [13.28, 77.55],
   'karnataka__mysuru': [12.30, 76.64], 'karnataka__dakshina_kannada': [12.91, 74.86],
   'karnataka__udupi': [13.34, 74.74], 'karnataka__kodagu': [12.42, 75.74],
   'karnataka__belagavi': [15.85, 74.50], 'karnataka__dharwad': [15.46, 75.01],
   'karnataka__kalaburagi': [17.33, 76.83], 'karnataka__shivamogga': [13.93, 75.57],
   'karnataka__ballari': [15.14, 76.92], 'karnataka__uttara_kannada': [14.80, 74.13],
-  // Kerala
   'kerala__thiruvananthapuram': [8.52, 76.94], 'kerala__ernakulam': [9.98, 76.28],
   'kerala__kozhikode': [11.25, 75.78], 'kerala__thrissur': [10.53, 76.21],
   'kerala__kollam': [8.89, 76.61], 'kerala__palakkad': [10.78, 76.65],
@@ -887,7 +192,6 @@ const DISTRICT_LATLON = {
   'kerala__kottayam': [9.59, 76.52], 'kerala__kannur': [11.87, 75.37],
   'kerala__kasaragod': [12.50, 74.99], 'kerala__malappuram': [11.07, 76.07],
   'kerala__pathanamthitta': [9.26, 76.79], 'kerala__wayanad': [11.69, 76.13],
-  // Telangana & Andhra Pradesh
   'telangana__hyderabad': [17.39, 78.49], 'telangana__warangal': [17.97, 79.59],
   'telangana__nizamabad': [18.67, 78.09], 'telangana__khammam': [17.25, 80.15],
   'telangana__karimnagar': [18.44, 79.13], 'telangana__adilabad': [19.67, 78.53],
@@ -896,7 +200,6 @@ const DISTRICT_LATLON = {
   'andhra_pradesh__chittoor': [13.22, 79.10], 'andhra_pradesh__kurnool': [15.83, 78.04],
   'andhra_pradesh__ananthapuramu': [14.68, 77.60], 'andhra_pradesh__kakinada': [16.99, 82.25],
   'andhra_pradesh__srikakulam': [18.30, 83.90], 'andhra_pradesh__ysr_kadapa': [14.47, 78.82],
-  // West, North, Central & East
   'gujarat__ahmedabad': [23.02, 72.57], 'gujarat__surat': [21.17, 72.83],
   'gujarat__vadodara': [22.31, 73.19], 'gujarat__rajkot': [22.30, 70.80],
   'gujarat__gandhinagar': [23.22, 72.64], 'gujarat__kutch': [23.73, 69.86],
@@ -921,7 +224,6 @@ const DISTRICT_LATLON = {
   'jharkhand__ranchi': [23.34, 85.31], 'jharkhand__dhanbad': [23.80, 86.43],
   'jharkhand__east_singhbhum': [22.80, 86.20],
   'chhattisgarh__raipur': [21.25, 81.63], 'chhattisgarh__bilaspur': [22.08, 82.14],
-  // North, Hills & Northeast
   'punjab__amritsar': [31.63, 74.87], 'punjab__ludhiana': [30.90, 75.86],
   'punjab__jalandhar': [31.33, 75.58], 'punjab__patiala': [30.34, 76.39],
   'haryana__gurugram': [28.46, 77.03], 'haryana__faridabad': [28.41, 77.32],
@@ -941,7 +243,6 @@ const DISTRICT_LATLON = {
   'nagaland__kohima': [25.67, 94.11], 'nagaland__dimapur': [25.91, 93.73],
   'sikkim__gangtok': [27.33, 88.61],
   'tripura__west_tripura': [23.83, 91.29],
-  // UTs
   'delhi__new_delhi': [28.61, 77.21], 'delhi__north_delhi': [28.70, 77.21],
   'delhi__south_delhi': [28.53, 77.22], 'delhi__east_delhi': [28.65, 77.29],
   'delhi__west_delhi': [28.65, 77.08], 'delhi__central_delhi': [28.65, 77.22],
@@ -954,955 +255,42 @@ const DISTRICT_LATLON = {
   'dadra_nagar_daman_diu__dadra_and_nagar_haveli': [20.18, 73.02]
 };
 
-const POLY_CACHE = {};
-
-function getStatePolygons(stateId, pathStr) {
-  if (POLY_CACHE[stateId]) return POLY_CACHE[stateId];
-  const polys = [];
-  const subpaths = String(pathStr || '').split('M').slice(1);
-  for (const sp of subpaths) {
-    const nums = sp.match(/-?\d+(?:\.\d+)?/g);
-    if (!nums || nums.length < 6) continue;
-    const pts = [];
-    for (let i = 0; i + 1 < nums.length; i += 2) {
-      pts.push([parseFloat(nums[i]), parseFloat(nums[i + 1])]);
-    }
-    polys.push(pts);
-  }
-  POLY_CACHE[stateId] = polys;
-  return polys;
-}
-
-function isPointInPoly(x, y, poly) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const xi = poly[i][0], yi = poly[i][1];
-    const xj = poly[j][0], yj = poly[j][1];
-    const intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-9) + xi);
-    if (intersect) inside = !inside;
-  }
-  return inside;
-}
-
-function isPointInState(x, y, polys) {
-  for (let i = 0; i < polys.length; i++) {
-    if (isPointInPoly(x, y, polys[i])) return true;
-  }
-  return false;
-}
-
-function snapInsideState(px, py, stateId, mapData) {
-  const polys = getStatePolygons(stateId, mapData.d);
-  if (!polys.length) return [px, py];
-
-  // Check point and small 4px margin so pin doesn't sit half-outside the stroke
-  const isDeepInside = (x, y) => (
-    isPointInState(x, y, polys) &&
-    isPointInState(x + 4, y, polys) &&
-    isPointInState(x - 4, y, polys) &&
-    isPointInState(x, y + 4, polys) &&
-    isPointInState(x, y - 4, polys)
-  );
-
-  if (isDeepInside(px, py)) return [px, py];
-
-  // Radial inward search to keep coastal/border cities right at their nearest interior spot
-  for (let r = 4; r <= 72; r += 4) {
-    for (let a = 0; a < 16; a++) {
-      const ang = (a / 16) * Math.PI * 2;
-      const cx = Math.round((px + Math.cos(ang) * r) * 10) / 10;
-      const cy = Math.round((py + Math.sin(ang) * r) * 10) / 10;
-      if (isDeepInside(cx, cy)) return [cx, cy];
-    }
-  }
-
-  // Fallback to closest guaranteed interior pin
-  const pins = mapData.pins && mapData.pins.length ? mapData.pins : [[170, 205]];
-  let best = pins[0];
-  let bestDist = Infinity;
-  for (const p of pins) {
-    const d = Math.hypot(p[0] - px, p[1] - py);
-    if (d < bestDist) { bestDist = d; best = p; }
-  }
-  return best;
-}
-
-function getDistrictPin(stateObj, selected, mapData) {
-  const pins = mapData.pins && mapData.pins.length ? mapData.pins : [[170, 205]];
-  const box = mapData.box || [28, 28, 284, 354];
-  const [bx, by, bw, bh] = box;
-
-  // Exact Tamil Nadu coordinates from TN_DETAILS, snapped inside traced outline
-  if (stateObj.id === 'tamil_nadu' && selected && typeof selected.x === 'number' && typeof selected.y === 'number') {
-    const px = bx + ((selected.x - 56) / (274 - 56)) * bw;
-    const py = by + ((selected.y - 22) / (388 - 22)) * bh;
-    return snapInsideState(
-      Math.round(px * 10) / 10,
-      Math.round(py * 10) / 10,
-      stateObj.id,
-      mapData
-    );
-  }
-
-  // Exact geographic lat/lon projection for mapped Indian districts, snapped inside outline
-  const latlon = selected ? DISTRICT_LATLON[selected.id] : null;
-  const bounds = STATE_GEO_BOUNDS[stateObj.id];
-  if (latlon && bounds) {
-    const [latMin, latMax, lonMin, lonMax] = bounds;
-    const [lat, lon] = latlon;
-    const rx = Math.max(0.02, Math.min(0.98, (lon - lonMin) / Math.max(0.01, lonMax - lonMin)));
-    const ry = Math.max(0.02, Math.min(0.98, (latMax - lat) / Math.max(0.01, latMax - latMin)));
-    return snapInsideState(
-      Math.round((bx + rx * bw) * 10) / 10,
-      Math.round((by + ry * bh) * 10) / 10,
-      stateObj.id,
-      mapData
-    );
-  }
-
-  // Fallback to guaranteed interior pin for remaining districts
-  const pinIdx = selected ? (hashStr(selected.id) % pins.length) : 0;
-  return pins[pinIdx];
-}
-
-function stateMapSvg(stateObj, focused, allInState) {
-  const mapData = (window.RAINOVA_STATE_MAPS || {})[stateObj.id];
-  if (!mapData) return stateOverviewPanel(stateObj, allInState);
-
-  const selected = focused || allInState[0];
-  const pt = getDistrictPin(stateObj, selected, mapData);
-
-  const dark = state.theme === 'dark';
-  const shapeFill = dark ? '#103152' : '#d6e8f0';
-  const shapeStroke = dark ? '#38bdf8' : '#6c95b0';
-
-  let pinMarkup = '';
-  if (selected) {
-    const fill = selected.risk === 'High attention' ? '#c8453b' : selected.risk === 'Elevated' ? '#e29a1f' : '#247ba5';
-    const label = selected.id === 'nilgiris' && !isTa() ? 'Nilgiris' : locName(selected);
-    const textX = pt[0] > 210 ? pt[0] - 13 : pt[0] < 130 ? pt[0] + 13 : pt[0];
-    const textY = (pt[0] >= 130 && pt[0] <= 210) ? (pt[1] > 70 ? pt[1] - 15 : pt[1] + 21) : pt[1] + 4;
-    const anchor = pt[0] > 210 ? 'end' : pt[0] < 130 ? 'start' : 'middle';
-    pinMarkup = `<g class="map-point active" data-focus="${selected.id}" tabindex="0" role="button" aria-label="${esc(label)}">
-      <circle cx="${pt[0]}" cy="${pt[1]}" r="14" fill="${fill}" fill-opacity="0.22" stroke="none"/>
-      <circle cx="${pt[0]}" cy="${pt[1]}" r="8" fill="${fill}"/>
-      <text x="${textX}" y="${textY}" text-anchor="${anchor}">${esc(label)}</text>
-    </g>`;
-  }
-
-  return `<div class="map-panel">
-    <svg viewBox="0 0 340 410" role="img" aria-label="${esc(stateLabel(stateObj))}">
-      <path d="${mapData.d}" fill="${shapeFill}" stroke="${shapeStroke}" stroke-width="2.2" stroke-linejoin="round"/>
-      ${pinMarkup}
-    </svg>
-    <div class="map-note">${T('tnMapNote', 'ILLUSTRATIVE REGIONAL VIEW · NOT TO SCALE')}</div>
-  </div>`;
-}
-
-function stateOverviewPanel(stateObj, list) {
-  const avgRain = (list.reduce((sum, x) => sum + x.rain7, 0) / Math.max(1, list.length)).toFixed(1);
-  const attention = list.filter(x => x.risk !== 'Monitor').length;
-  const kicker = stateObj.type === 'ut'
-    ? T('stateKickerUT', 'UNION TERRITORY · INDIA')
-    : T('stateKickerState', 'INDIAN STATE');
-  const domRegime = stateObj.baseRegime || list[0]?.regime || 'Active monsoon';
-
-  return `<div class="state-overview-panel">
-    <div>
-      <span class="state-overview-kicker">${kicker}</span>
-      <h4 class="state-overview-title">${esc(stateLabel(stateObj))}</h4>
-      <p style="font-size:11px;color:#5d778b;line-height:1.65;margin:0">${T('stateSummarySub', 'Illustrative sample overview for the selected state or union territory.')}</p>
-    </div>
-    <div class="state-overview-grid">
-      <div class="mini-metric"><small>${T('totalDistricts', 'Districts')}</small><b>${list.length}</b></div>
-      <div class="mini-metric"><small>${T('avg7dRain', 'Avg 7-day sample')}</small><b>${avgRain} ${unitMM()}</b></div>
-      <div class="mini-metric"><small>${T('dominantRegime', 'Dominant regime')}</small><b style="font-size:14px">${esc(trRegime(domRegime))}</b></div>
-      <div class="mini-metric"><small>${T('attentionCount', 'Elevated / high watch')}</small><b>${attention}</b></div>
-    </div>
-    <div class="insight">${T('stateSwitchTip', 'Select Tamil Nadu in the State dropdown to inspect the Tamil Nadu schematic district map.')}</div>
-  </div>`;
-}
-
-function filteredLocationList() {
-  const q = state.search.trim().toLowerCase();
-  const list = currentDistrictList();
-  if (!q) return list;
-  return list.filter(d => [d.name, d.nameTa, d.region, d.regionTa].some(f => String(f || '').toLowerCase().includes(q)));
-}
-
-function renderLocationListItems(list) {
-  return list.map(x => `<button class="district-item ${x.id === state.districtFocus ? 'active' : ''}" data-focus="${x.id}"><span><b>${esc(locName(x))}</b><small>${esc(locRegion(x))} · ${x.rain7} ${unitMM()} / ${isTa() ? '7 நா' : '7d'}</small></span>${riskBadge(x.risk)}</button>`).join('') || `<div class="empty-state">${T('noLocMatch', 'No locations match your search.')}</div>`;
-}
-
-function districtsPage() {
-  const stateObj = currentStateObj();
-  const allInState = currentDistrictList(stateObj);
-  const list = filteredLocationList();
-  const d = district();
-  const hasMap = Boolean((window.RAINOVA_STATE_MAPS || {})[stateObj.id]);
-
-  return `${intro(
-    T('locTitle', 'India location explorer'),
-    T('locDesc', 'Select India, drill down across all 28 Indian states and 8 union territories, and pick any district to view its illustrative monsoon outlook.')
-  )}
-  <article class="card" style="margin-bottom:15px">
-    <div class="explorer-cascader">
-      <div class="explorer-field">
-        <label for="explorerCountry">${T('labelCountry', 'Country')}</label>
-        <select class="field-select" id="explorerCountry">${countryOptionsHtml()}</select>
-      </div>
-      <div class="explorer-field">
-        <label for="explorerState">${T('labelState', 'State / UT')}</label>
-        <select class="field-select" id="explorerState">${stateOptionsHtml()}</select>
-      </div>
-      <div class="explorer-field">
-        <label for="explorerDistrict">${T('labelDistrict', 'District')}</label>
-        <select class="field-select" id="explorerDistrict">${districtOptionsHtml()}</select>
-      </div>
-    </div>
-  </article>
-
-  <div class="district-layout">
-    <article class="card">
-      ${cardHead(
-        `${stateLabel(stateObj)} · ${T('tnMapTitle', 'regional map').replace(/^.*?·\s*/, '')}`,
-        hasMap ? T('tnMapSub', 'Select a marker or a district from the list') : T('stateSummarySub', 'Illustrative overview for the selected state or union territory')
-      )}
-      ${stateMapSvg(stateObj, d, allInState)}
-    </article>
-
-    <article class="card">
-      ${cardHead(T('locListTitle', `${stateLabel(stateObj)} · list`), `${list.length} ${T('locsShown', 'districts shown')}`)}
-      <input class="search-input" id="districtSearch" value="${esc(state.search)}" placeholder="${T('searchLocPlaceholder', 'Search a district…')}" aria-label="${T('searchLocPlaceholder', 'Search districts')}" style="margin-bottom:12px">
-      <div class="district-list">${renderLocationListItems(list)}</div>
-    </article>
-  </div>
-
-  <article class="card" style="margin-top:15px">
-    ${cardHead(locName(d), `${locRegion(d)} · ${T('selectedLocLabel', 'selected location')}`, `<span class="tag">${T('profileTag', 'SAMPLE LOCATION PROFILE')}</span>`)}
-    <div class="district-detail-grid">
-      <div class="mini-metric"><small>${T('illRegime', 'Illustrative regime')}</small><b style="font-size:14px">${esc(trRegime(d.regime))}</b></div>
-      <div class="mini-metric"><small>${T('sample24', '24-hour sample')}</small><b>${d.rain24} ${unitMM()}</b></div>
-      <div class="mini-metric"><small>${T('sample7', '7-day sample')}</small><b>${d.rain7} ${unitMM()}</b></div>
-      <div class="mini-metric"><small>${T('sampleConf', 'Sample confidence')}</small><b>${d.confidence}%</b></div>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px">
-      ${rainBadge(d.rain24)}
-      ${riskBadge(d.risk)}
-      <span style="font-size:10px;color:#7b8f9f">${T('trendLabel', 'Trend:')} ${esc(trTrend(d.trend))}</span>
-    </div>
-    <p style="font-size:11px;color:#627b8e;line-height:1.7;margin:13px 0 0">${esc(locTakeaway(d))}</p>
-  </article>`;
-}
-
-function disasterPage() {
-  const q = state.search.trim().toLowerCase();
-  const alerts = ALERTS.filter(a => {
-    const loc = districtBy(a.district);
-    const riskOk = state.risk === 'All' || a.level === state.risk;
-    const searchOk = !q || loc.name.toLowerCase().includes(q) || (loc.nameTa || '').toLowerCase().includes(q);
-    return riskOk && searchOk;
-  });
-  const a = alerts.find(x => x.id === state.alert) || alerts[0] || ALERTS[0];
-  const aLoc = districtBy(a.district);
-
-  return `${intro(
-    T('disTitle', 'Disaster watch'),
-    T('disDesc', 'A prototype view for exploring district monitoring signals and rainfall triggers. It is not an emergency warning system.')
-  )}
-  <div class="notice">${T('disNotice', '<b>Prototype only — not an official warning service.</b> All risk levels, rainfall triggers and timelines below are fabricated sample data. For real-time alerts, use official IMD and district administration channels.')}</div>
-  <div class="toolbar">
-    <label class="field-label" style="margin:0">${T('riskLevelLabel', 'Risk level')}</label>
-    <select class="filter-select" id="riskFilter">
-      ${['All', 'Monitor', 'Elevated', 'High attention'].map(lvl => `<option value="${lvl}" ${state.risk === lvl ? 'selected' : ''}>${trRisk(lvl)}</option>`).join('')}
-    </select>
-    <input class="search-input" id="alertSearch" value="${esc(state.search)}" placeholder="${T('filterPlace', 'Filter by location…')}" style="max-width:220px">
-  </div>
-  <div class="alert-grid">${alerts.map(x => `<button class="alert-card ${a.id === x.id ? 'active' : ''}" data-alert="${x.id}">${riskBadge(x.level)}<h3>${esc(isTa() ? x.titleTa : x.title)}</h3><p>${esc(isTa() ? x.summaryTa : x.summary)}</p><small>${esc(locName(districtBy(x.district)))} · ${x.confidence}% ${T('sampleConf', 'sample confidence')}</small></button>`).join('') || `<div class="empty-state">${T('noAlertMatch', 'No sample items match these filters.')}</div>`}</div>
-  ${alerts.length ? `<div class="alert-detail">
-    <article class="card">
-      ${cardHead(isTa() ? a.titleTa : a.title, `${locName(aLoc)} · ${T('selectedSampleItem', 'selected sample item')}`)}
-      <span class="tag">${T('triggerTag', 'TRIGGER')}</span>
-      <p style="font-size:12px;color:#526f82;line-height:1.7">${esc(isTa() ? a.triggerTa : a.trigger)}</p>
-      <div class="detail-meta">
-        <div class="mini-metric"><small>${T('sampleConf', 'Sample confidence')}</small><b>${a.confidence}%</b></div>
-        <div class="mini-metric"><small>${T('monLevel', 'Monitoring level')}</small><b style="font-size:15px">${trRisk(a.level)}</b></div>
-      </div>
-      ${cardHead(T('illTimeline', 'Illustrative timeline'))}
-      <div class="timeline">${a.timeline.map(t => `<div class="timeline-item"><b>${isTa() ? t[2] : t[0]}</b><span>${isTa() ? t[3] : t[1]}</span></div>`).join('')}</div>
-    </article>
-    <article class="card">
-      ${cardHead(T('whatToMonitor', 'What to monitor'), T('whatToMonitorSub', 'A planning checklist, not emergency instructions'))}
-      <div class="check-list">${a.monitor.map(x => `<label><input type="checkbox"> ${esc(isTa() ? x[1] : x[0])}</label>`).join('')}</div>
-      <div class="insight" style="margin-top:18px">${T('disInsight', 'Always follow official warnings and instructions from relevant authorities. This screen is only a demonstration of how monitoring information could be organised.')}</div>
-    </article>
-  </div>` : ''}`;
-}
-
-function scoreLine(mode) {
-  const raw = mode === 'raw';
-  const vals = raw ? [36, 50, 44, 67, 58, 72, 64] : [31, 43, 38, 55, 48, 60, 54];
-  const obs = [30, 42, 35, 53, 46, 59, 52];
-  const W = 640, H = 230, xx = i => 25 + i * 97, yy = v => 190 - v * 2.35;
-  const points = a => a.map((v, i) => `${xx(i)},${yy(v)}`).join(' ');
-  const labels = isTa() ? ['நா1', 'நா2', 'நா3', 'நா4', 'நா5', 'நா6', 'நா7'] : ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'];
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T('rainComp', 'Illustrative comparison chart')}">
-    <g stroke="#e5edf3" stroke-width="1">${[30, 50, 70].map(v => `<line x1="20" x2="625" y1="${yy(v)}" y2="${yy(v)}"/>`).join('')}</g>
-    <polyline points="${points(obs)}" fill="none" stroke="#7fb8a4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="${points(vals)}" fill="none" stroke="${raw ? '#e29a1f' : '#0b4f8a'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    ${vals.map((v, i) => `<circle cx="${xx(i)}" cy="${yy(v)}" r="4" fill="${raw ? '#e29a1f' : '#0b4f8a'}"/>`).join('')}
-    ${labels.map((t, i) => `<text x="${xx(i)}" y="215" text-anchor="middle" fill="#8195a5" font-size="10">${t}</text>`).join('')}
-    <text x="23" y="15" fill="#8195a5" font-size="9">${T('chartAxis', 'ILLUSTRATIVE RAINFALL INDEX')}</text>
-  </svg>`;
-}
-
-function scorecardPage() {
-  const raw = state.scoreMode === 'raw';
-  const defs = T('metricDefs', [
-    ['MAE', 'Average size of the forecast error.', 'Lower is better'],
-    ['RMSE', 'Penalises larger errors more strongly.', 'Lower is better'],
-    ['Probability skill', 'How useful the rain-probability estimate is.', 'Higher is better'],
-    ['Calibration', 'Whether stated probabilities match outcomes.', 'Closer to 1']
-  ]);
-  const headers = T('tableHeaders', ['Regime', 'MAE (mm)', 'RMSE (mm)', 'Probability skill', 'Calibration']);
-  const rows = [
-    ['Active monsoon', '13.8', '20.4', '0.59', '0.86'],
-    ['Break monsoon', '8.2', '12.5', '0.55', '0.82'],
-    ['Low / depression', '22.1', '31.6', '0.48', '0.75'],
-    ['Coastal / hill', '16.4', '23.2', '0.61', '0.84'],
-    ['Western disturbance', '12.9', '19.1', '0.52', '0.79']
-  ];
-
-  return `${intro(
-    T('scoreTitle', 'Model scorecard'),
-    T('scoreDesc', 'A transparent example of how raw forecasts and regime-aware adjustments could be compared. These numbers are illustrative only.'),
-    T('scoreTag', 'EXAMPLE METRICS · NOT VALIDATED')
-  )}
-  <div class="notice">${T('scoreNotice', '<b>Example evaluation metrics — not validated results.</b> No actual forecast archive, observation dataset or verification run is connected to this prototype.')}</div>
-  <div class="toolbar">
-    <div class="tab-group">
-      <button class="tab ${raw ? 'active' : ''}" data-score="raw">${T('rawForecast', 'Raw forecast')}</button>
-      <button class="tab ${!raw ? 'active' : ''}" data-score="adjusted">${T('adjDemo', 'Regime-adjusted demo')}</button>
-    </div>
-    <span class="tag">${T('selectedView', 'Selected view:')} ${raw ? T('rawForecast', 'Raw forecast') : T('adjDemo', 'Regime-adjusted demo')}</span>
-  </div>
-  <div class="metric-grid">
-    <div class="metric-card"><small>MAE · ${unitMM()}/${isTa() ? 'நாள்' : 'day'}</small><b>${raw ? '18.6' : '14.2'}</b><span>${raw ? T('maeSubRaw', 'Example baseline') : T('maeSubAdj', 'Example adjusted value')}</span></div>
-    <div class="metric-card"><small>RMSE · ${unitMM()}/${isTa() ? 'நாள்' : 'day'}</small><b>${raw ? '27.4' : '21.8'}</b><span>${T('rmseSub', 'Illustrative error scale')}</span></div>
-    <div class="metric-card"><small>${T('probSkill', 'Probability skill')}</small><b>${raw ? '0.42' : '0.57'}</b><span>${T('probSub', 'Higher can be better')}</span></div>
-    <div class="metric-card"><small>${T('calibration', 'Calibration')}</small><b>${raw ? '0.71' : '0.83'}</b><span>${T('calSub', 'Illustrative reliability')}</span></div>
-  </div>
-  <div class="section-grid">
-    <article class="card">
-      ${cardHead(T('rainComp', 'Rainfall comparison'), T('rainCompSub', 'Illustrative seven-day comparison · not observed weather'))}
-      <div class="chart-wrap">${scoreLine(state.scoreMode)}</div>
-      <div class="chart-legend"><span><i style="background:#7fb8a4"></i>${T('sampleRef', 'Sample reference')}</span><span><i style="background:${raw ? '#e29a1f' : '#0b4f8a'}"></i>${raw ? T('rawForecast', 'Raw forecast') : T('adjDemo', 'Regime-adjusted demo')}</span></div>
-    </article>
-    <article class="card">
-      ${cardHead(T('howToRead', 'How to read the metrics'), T('howToReadSub', 'Metric definitions in plain language'))}
-      ${defs.map(([k, d, b]) => `<div class="watch-row"><div><b>${k}</b><small>${d}</small></div><span class="tag">${b}</span></div>`).join('')}
-    </article>
-  </div>
-  <article class="card" style="margin-top:15px">
-    ${cardHead(T('regimeTableTitle', 'Regime-wise example table'), T('regimeTableSub', 'Illustrative values only · no verification dataset attached'))}
-    <div class="table-scroll"><table class="data-table"><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr><td>${esc(trRegime(row[0]))}</td>${row.slice(1).map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-  </article>`;
-}
-
-function aboutPage() {
-  const roles = T('roles', [
-    ['🌱', 'Farmers', 'Plan field activities with more context.', 'farmer'],
-    ['⚑', 'District teams', 'Organise monitoring information.', 'disaster'],
-    ['▥', 'Forecasters', 'Compare model behaviour by regime.', 'scorecard'],
-    ['⌖', 'Planners', 'Explore India states and districts.', 'districts']
-  ]);
-  const steps = T('aboutSteps', [
-    ['01', 'Read the weather pattern', 'Group conditions into regimes such as active monsoon, break or low-pressure influence.'],
-    ['02', 'Interpret local rainfall', 'View rainfall amount, probability and regime together across Indian states and districts.'],
-    ['03', 'Communicate useful context', 'Present the information in language suited to different planning needs.']
-  ]);
-  const team = T('teamNames', ['Jaidev E', 'Jaswant M P', 'Jeevan D']);
-
-  return `${intro(T('aboutTitle', 'About Rainova'), T('aboutDesc', 'A student prototype exploring how weather regimes can add context to rainfall forecasts.'))}
-  <div class="about-grid">
-    <article class="card about-block">
-      <h3>${T('whyProject', 'Why Rainova?')}</h3>
-      <p>${T('whyP1', 'Rainfall forecasts are often communicated as a number or probability. But rainfall patterns behave differently during an active monsoon spell, a break period, a low-pressure system or a coastal and hill-influenced setup. The same rainfall total can lead to different planning questions depending on the weather pattern and local setting.')}</p>
-      <p>${T('whyP2', 'Rainova (Monsoon Regime Forecast) explores a regime-aware post-processing concept: first identify the broad weather pattern, then use that context to interpret and refine local rainfall guidance. The goal is to make forecast information easier to understand for people who need to plan around rain.')}</p>
-      <h3 style="margin-top:24px">${T('whoBenefit', 'Who could benefit?')}</h3>
-      <div class="role-grid">${roles.map(([ic, t, s]) => `<div class="role-card"><span class="role-icon">${ic}</span><span><b>${t}</b><small>${s}</small></span></div>`).join('')}</div>
-    </article>
-    <article class="card">
-      ${cardHead(T('howWorks', 'How the concept works'), T('howWorksSub', 'A simplified view of the idea'))}
-      <div class="about-steps">${steps.map(([n, t, p]) => `<div class="about-step"><span class="step-num">${n}</span><div><b>${t}</b><p>${p}</p></div></div>`).join('')}</div>
-    </article>
-  </div>
-  <article class="card" style="margin-top:15px">
-    ${cardHead(T('dailyCats', 'Daily rainfall categories'), T('dailyCatsSub', 'Classification thresholds used in this prototype'))}
-    <div class="terms-grid">${RAIN.map(r => `<div class="term"><i class="legend-dot" style="display:inline-block;background:${r.color};margin-right:7px"></i><b>${rainLabel(r)}</b><p>${rainRange(r)}</p></div>`).join('')}</div>
-  </article>
-  <div class="section-grid">
-    <article class="card">
-      ${cardHead(T('impLimits', 'Important limitations'), T('impLimitsSub', 'Please read before interpreting any screen'))}
-      <div class="notice" style="margin:0">${T('impLimitsBody', '<b>Demo only · Not an operational forecast.</b><br>All dates, rainfall values, districts, risk levels, confidence scores and model metrics in this project are illustrative sample data. The prototype is not connected to live weather observations or official forecast services. It must not be used for emergency, farming or infrastructure decisions. Always consult official IMD bulletins, district administration and relevant agricultural experts.')}</div>
-    </article>
-    <article class="card">
-      ${cardHead(T('sihCardTitle', 'Rainova · SIH 2026 · Project SIH26080'), T('sihCardSub', 'Monsoon Regime Forecast'))}
-      <p style="font-size:11px;color:#6d8395;line-height:1.7">${T('sihQuote', '“Smarter rain forecasts, one weather pattern at a time.”')}</p>
-      <div class="team-grid">${team.map(name => `<div class="team-member"><span>${T('teamMember', 'TEAM MEMBER')}</span><b>${name}</b></div>`).join('')}</div>
-    </article>
-  </div>`;
-}
-
-const PAGES = {
-  overview: home,
-  calendar: calendarPage,
-  farmer: farmerPage,
-  districts: districtsPage,
-  disaster: disasterPage,
-  scorecard: scorecardPage,
-  about: aboutPage
+// Application State
+const state = {
+  page: 'overview',
+  country: 'india',
+  stateId: 'tamil_nadu',
+  district: 'coimbatore',
+  districtFocus: 'coimbatore',
+  lang: loadSavedLang(),
+  theme: loadSavedTheme(),
+  month: 'jun',
+  selectedDay: 12,
+  activity: 'Sowing',
+  crop: 'Paddy',
+  date: '2027-06-18',
+  farmerResult: false,
+  search: '',
+  risk: 'All',
+  alert: 'a1',
+  scoreMode: 'adjusted',
+  menuOpen: false
 };
 
-function render() {
-  renderShell();
-  $('#mainContent').innerHTML = (PAGES[state.page] || home)();
-  $('#mainContent').focus({ preventScroll: true });
-  $('#sidebar').classList.toggle('open', state.menu);
-}
-
-function navigate(page) {
-  if (!PAGES[page]) return;
-  state.page = page;
-  state.menu = false;
-  render();
-  window.scrollTo(0, 0);
-}
-
-let toastTimer;
-function toast(msg) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2300);
-}
-
-function setCountry() {
-  state.country = 'india';
-  state.search = '';
-  const list = getStatesOrRegions();
-  const nextState = list.find(s => s.id === 'tamil_nadu') || list[0];
-  state.stateId = nextState.id;
-  const dists = currentDistrictList(nextState);
-  const nextDist = dists.find(d => d.id === 'coimbatore') || dists[0];
-  state.district = nextDist.id;
-  state.districtFocus = nextDist.id;
-  render();
-  toast(`${T('toastLocChanged', 'Location changed to')} ${locName(nextDist)}`);
-}
-
-function setStateId(stateId) {
-  state.stateId = stateId;
-  state.search = '';
-  const st = currentStateObj();
-  const dists = currentDistrictList(st);
-  const first = dists[0];
-  state.district = first.id;
-  state.districtFocus = first.id;
-  render();
-  toast(`${T('toastLocChanged', 'Selected')} ${stateLabel(st)} · ${locName(first)}`);
-}
-
-function setDistrictId(distId) {
-  state.district = distId;
-  state.districtFocus = distId;
-  render();
-  toast(`${T('toastLocChanged', 'Location changed to')} ${locName(district())}`);
-}
-
-document.addEventListener('click', e => {
-  const target = e.target.closest('[data-page],[data-month],[data-day],[data-activity],[data-crop],[data-focus],[data-alert],[data-score],[data-action]');
-  if (!target) return;
-  if (target.dataset.page) { navigate(target.dataset.page); return; }
-  if (target.dataset.month) { state.month = target.dataset.month; state.selectedDay = 12; render(); return; }
-  if (target.dataset.day) { state.selectedDay = Number(target.dataset.day); render(); return; }
-  if (target.dataset.activity) { state.activity = target.dataset.activity; state.farmerResult = false; render(); return; }
-  if (target.dataset.crop) { state.crop = target.dataset.crop; state.farmerResult = false; render(); return; }
-  if (target.dataset.focus) { setDistrictId(target.dataset.focus); return; }
-  if (target.dataset.alert) { state.alert = target.dataset.alert; render(); return; }
-  if (target.dataset.score) { state.scoreMode = target.dataset.score; render(); return; }
-  if (target.dataset.action === 'farmer-submit') {
-    state.farmerResult = true;
-    render();
-    toast(T('toastGuidance', 'Sample guidance generated'));
-  }
-});
-
-document.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.map-point[data-focus]')) {
-    e.preventDefault();
-    setDistrictId(e.target.dataset.focus);
-  }
-});
-
-document.addEventListener('change', e => {
-  if (e.target.id === 'countrySelect' || e.target.id === 'explorerCountry') {
-    setCountry(e.target.value);
-    return;
-  }
-  if (e.target.id === 'stateSelect' || e.target.id === 'explorerState') {
-    setStateId(e.target.value);
-    return;
-  }
-  if (e.target.id === 'districtSelect' || e.target.id === 'explorerDistrict') {
-    setDistrictId(e.target.value);
-    return;
-  }
-  if (e.target.id === 'farmerDate') {
-    state.date = e.target.value;
-    if (state.farmerResult) {
-      state.farmerResult = false;
-      render();
-    }
-    return;
-  }
-  if (e.target.id === 'riskFilter') {
-    state.risk = e.target.value;
-    render();
-  }
-});
-
-document.addEventListener('input', e => {
-  if (e.target.id === 'districtSearch') {
-    state.search = e.target.value;
-    const list = filteredLocationList();
-    const card = e.target.closest('.card');
-    card.querySelector('.district-list').innerHTML = renderLocationListItems(list);
-    card.querySelector('.section-head p').textContent = `${list.length} ${T('locsShown', 'districts shown')}`;
-  }
-  if (e.target.id === 'alertSearch') {
-    state.search = e.target.value;
-    const cursor = e.target.selectionStart;
-    render();
-    const el = $('#alertSearch');
-    if (el) { el.focus(); el.setSelectionRange(cursor, cursor); }
-  }
-});
-
-function applyTheme(theme) {
-  state.theme = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', state.theme);
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#06101e' : '#0b355d');
-  const btn = $('#themeToggle');
-  const loginBtn = $('#loginThemeToggle');
-  const isDark = state.theme === 'dark';
-  const label = isDark
-    ? T('themeLight', 'Switch to light mode')
-    : T('themeDark', 'Switch to dark mode');
-  [btn, loginBtn].forEach(el => {
-    if (!el) return;
-    el.textContent = isDark ? '☀' : '☾';
-    el.setAttribute('aria-label', label);
-    el.setAttribute('title', label);
-  });
+// --- Storage Helpers ---
+function loadSavedLang() {
   try {
-    localStorage.setItem('rainova_theme', state.theme);
+    const saved = localStorage.getItem('rainova_lang');
+    if (LANGS.indexOf(saved) !== -1) return saved;
   } catch (e) {}
+  return 'en';
 }
 
-$('#themeToggle').addEventListener('click', () => {
-  const next = state.theme === 'dark' ? 'light' : 'dark';
-  applyTheme(next);
-  if (state.page === 'districts') render();
-  toast(next === 'dark'
-    ? T('themeToastDark', 'Dark mode enabled')
-    : T('themeToastLight', 'Light mode enabled'));
-});
-
-$('#langSelect').addEventListener('change', e => {
-  const nextLang = LANGS.includes(e.target.value) ? e.target.value : 'en';
-  state.lang = nextLang;
+function loadSavedTheme() {
   try {
-    localStorage.setItem('rainova_lang', nextLang);
-  } catch (err) {}
-  render();
-  const msg = nextLang === 'ta'
-    ? TA.langToastTa
-    : nextLang === 'en'
-      ? TA.langToastEn
-      : (I18N[nextLang]?.langToast || 'Language updated');
-  toast(msg);
-});
-
-function buildShareUrl() {
-  const url = new URL(window.location.href);
-  url.searchParams.set('page', state.page);
-  url.searchParams.set('state', state.stateId);
-  url.searchParams.set('district', state.district);
-  url.searchParams.set('lang', state.lang);
-  return url.toString();
-}
-
-function applyShareParams() {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const p = params.get('page');
-    const st = params.get('state');
-    const d = params.get('district');
-    const lg = params.get('lang');
-    if (lg && LANGS.includes(lg)) state.lang = lg;
-    if (p && PAGES[p]) state.page = p;
-    if (st) {
-      const stObj = INDIA_STATES.find(s => s.id === st);
-      if (stObj) {
-        state.stateId = stObj.id;
-        const dists = currentDistrictList(stObj);
-        const match = d && dists.find(item => item.id === d);
-        const chosen = match || dists[0];
-        if (chosen) {
-          state.district = chosen.id;
-          state.districtFocus = chosen.id;
-        }
-      }
-    }
+    if (localStorage.getItem('rainova_theme') === 'dark') return 'dark';
   } catch (e) {}
-}
-
-function copyFallback(text) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.setAttribute('readonly', '');
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  try { document.execCommand('copy'); } catch (e) {}
-  document.body.removeChild(ta);
-}
-
-const shareBtnEl = $('#shareBtn');
-if (shareBtnEl) {
-  shareBtnEl.addEventListener('click', async () => {
-    const shareUrl = buildShareUrl();
-    const title = T('brandTitle', 'Rainova');
-    const loc = district();
-    const text = `${title} — ${locName(loc)}, ${stateLabel(currentStateObj())}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title, text, url: shareUrl });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-    }
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-      } else {
-        copyFallback(shareUrl);
-      }
-    } catch (err) {
-      copyFallback(shareUrl);
-    }
-    toast(T('shareToast', 'Share link copied to clipboard!'));
-  });
-}
-
-applyShareParams();
-
-$('#menuToggle').addEventListener('click', () => {
-  state.menu = !state.menu;
-  $('#sidebar').classList.toggle('open', state.menu);
-});
-
-document.addEventListener('click', e => {
-  if (state.menu && !e.target.closest('#sidebar') && !e.target.closest('#menuToggle')) {
-    state.menu = false;
-    $('#sidebar').classList.remove('open');
-  }
-});
-
-function initRainCanvas() {
-  const canvas = $('#rainCanvas');
-  if (!canvas || !canvas.getContext) return;
-  const ctx = canvas.getContext('2d');
-  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let w = 0, h = 0, dpr = 1, rafId = 0;
-
-  const drops = [];
-  const clouds = [];
-  const ripples = [];
-  let lightning = null;
-  let nextStrikeTimer = 110;
-  let skyFlash = 0;
-
-  function makeCloud(x) {
-    const scale = 0.7 + Math.random() * 0.9;
-    const puffs = [];
-    const puffCount = 5 + Math.floor(Math.random() * 4);
-    for (let i = 0; i < puffCount; i++) {
-      puffs.push({
-        dx: (i - (puffCount - 1) / 2) * (36 * scale) + (Math.random() - 0.5) * 14,
-        dy: (Math.random() - 0.5) * (18 * scale) - (i === Math.floor(puffCount / 2) ? 10 * scale : 0),
-        r: (32 + Math.random() * 26) * scale
-      });
-    }
-    return {
-      x: x !== undefined ? x : Math.random() * (w + 300) - 150,
-      y: 16 + Math.random() * Math.min(180, h * 0.24),
-      speed: 0.12 + Math.random() * 0.22,
-      alpha: 0.35 + Math.random() * 0.3,
-      scale,
-      puffs
-    };
-  }
-
-  function buildBolt(startX, startY, endY, depth = 0) {
-    const segments = [];
-    let cx = startX;
-    let cy = startY;
-    const steps = depth === 0 ? 11 + Math.floor(Math.random() * 6) : 5 + Math.floor(Math.random() * 4);
-    const stepY = (endY - startY) / steps;
-    for (let i = 0; i < steps; i++) {
-      const nx = cx + (Math.random() - 0.5) * (depth === 0 ? 48 : 30);
-      const ny = cy + stepY * (0.75 + Math.random() * 0.5);
-      segments.push({ x1: cx, y1: cy, x2: nx, y2: ny });
-      if (depth === 0 && i > 1 && i < steps - 2 && Math.random() < 0.32) {
-        segments.push(...buildBolt(nx, ny, ny + (endY - ny) * (0.4 + Math.random() * 0.35), 1));
-      }
-      cx = nx;
-      cy = ny;
-    }
-    return segments;
-  }
-
-  function triggerLightning() {
-    const originCloud = clouds.length ? clouds[Math.floor(Math.random() * clouds.length)] : { x: w * 0.5, y: h * 0.12 };
-    const startX = Math.max(60, Math.min(w - 60, originCloud.x + (Math.random() - 0.5) * 90));
-    const startY = Math.max(30, originCloud.y + 12);
-    const endY = startY + h * (0.34 + Math.random() * 0.36);
-    lightning = {
-      x: startX,
-      y: startY,
-      segments: buildBolt(startX, startY, endY, 0),
-      alpha: 1,
-      flicker: 2 + Math.floor(Math.random() * 2)
-    };
-    skyFlash = 0.26;
-  }
-
-  function resetEntities() {
-    drops.length = 0;
-    clouds.length = 0;
-    ripples.length = 0;
-
-    const cloudCount = Math.min(12, Math.max(6, Math.ceil(w / 170)));
-    for (let i = 0; i < cloudCount; i++) {
-      clouds.push(makeCloud((i / cloudCount) * (w + 260) - 130));
-    }
-
-    const dropCount = Math.min(150, Math.max(65, Math.floor((w * h) / 11500)));
-    for (let i = 0; i < dropCount; i++) {
-      const layer = Math.random(); // 0 = far, 1 = near
-      drops.push({
-        x: Math.random() * (w + 100),
-        y: Math.random() * h,
-        len: 12 + layer * 24,
-        speed: 5.5 + layer * 8.5,
-        drift: -1.1 - layer * 1.1,
-        alpha: 0.14 + layer * 0.36,
-        width: 0.65 + layer * 0.95,
-        layer
-      });
-    }
-  }
-
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = window.innerWidth;
-    h = window.innerHeight;
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    resetEntities();
-  }
-
-  function drawClouds(dark) {
-    for (let i = 0; i < clouds.length; i++) {
-      const c = clouds[i];
-      if (!reducedMotion) {
-        c.x += c.speed;
-        if (c.x - 180 > w) {
-          c.x = -180;
-          c.y = 14 + Math.random() * Math.min(175, h * 0.23);
-        }
-      }
-      for (let p = 0; p < c.puffs.length; p++) {
-        const pf = c.puffs[p];
-        const px = c.x + pf.dx;
-        const py = c.y + pf.dy;
-        const grad = ctx.createRadialGradient(px, py - pf.r * 0.2, pf.r * 0.1, px, py, pf.r);
-        if (dark) {
-          const boost = skyFlash * 0.45;
-          grad.addColorStop(0, `rgba(${Math.round(52 + boost * 130)}, ${Math.round(78 + boost * 145)}, ${Math.round(115 + boost * 130)}, ${(c.alpha * 0.72).toFixed(3)})`);
-          grad.addColorStop(0.65, `rgba(20, 38, 64, ${(c.alpha * 0.45).toFixed(3)})`);
-          grad.addColorStop(1, 'rgba(10, 22, 40, 0)');
-        } else {
-          const boost = skyFlash * 0.3;
-          grad.addColorStop(0, `rgba(${Math.round(186 + boost * 65)}, ${Math.round(205 + boost * 48)}, ${Math.round(224 + boost * 30)}, ${(c.alpha * 0.72).toFixed(3)})`);
-          grad.addColorStop(0.65, `rgba(154, 179, 204, ${(c.alpha * 0.42).toFixed(3)})`);
-          grad.addColorStop(1, 'rgba(154, 179, 204, 0)');
-        }
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(px, py, pf.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-
-  function drawLightning(dark) {
-    if (skyFlash > 0.005) {
-      ctx.fillStyle = dark
-        ? `rgba(186, 230, 253, ${(skyFlash * 0.22).toFixed(3)})`
-        : `rgba(255, 255, 255, ${(skyFlash * 0.34).toFixed(3)})`;
-      ctx.fillRect(0, 0, w, h);
-      skyFlash *= 0.88;
-    } else {
-      skyFlash = 0;
-    }
-
-    if (!lightning) return;
-
-    // Cloud-origin thunder glow
-    const glow = ctx.createRadialGradient(lightning.x, lightning.y, 4, lightning.x, lightning.y, 180);
-    glow.addColorStop(0, `rgba(${dark ? '186, 230, 253' : '224, 242, 254'}, ${(lightning.alpha * 0.48).toFixed(3)})`);
-    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(lightning.x, lightning.y, 180, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Outer electric aura
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = `rgba(${dark ? '96, 165, 250' : '56, 189, 248'}, ${(lightning.alpha * 0.45).toFixed(3)})`;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    for (let i = 0; i < lightning.segments.length; i++) {
-      const s = lightning.segments[i];
-      ctx.moveTo(s.x1, s.y1);
-      ctx.lineTo(s.x2, s.y2);
-    }
-    ctx.stroke();
-
-    // Bright natural core
-    ctx.strokeStyle = `rgba(248, 250, 252, ${(lightning.alpha * 0.92).toFixed(3)})`;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    ctx.restore();
-
-    if (lightning.flicker > 0 && Math.random() < 0.35) {
-      lightning.alpha = 0.9;
-      lightning.flicker--;
-      skyFlash = Math.max(skyFlash, 0.18);
-    } else {
-      lightning.alpha *= 0.82;
-    }
-    if (lightning.alpha < 0.04) lightning = null;
-  }
-
-  function drawFrame() {
-    const dark = state.theme === 'dark';
-    ctx.clearRect(0, 0, w, h);
-
-    if (!reducedMotion) {
-      nextStrikeTimer--;
-      if (nextStrikeTimer <= 0) {
-        triggerLightning();
-        nextStrikeTimer = 180 + Math.floor(Math.random() * 260);
-      }
-    }
-
-    drawClouds(dark);
-    drawLightning(dark);
-
-    // Natural multi-depth rain streaks
-    for (let i = 0; i < drops.length; i++) {
-      const d = drops[i];
-      const rgb = dark
-        ? (d.layer > 0.6 ? '186, 230, 253' : '125, 211, 252')
-        : (d.layer > 0.6 ? '30, 86, 138' : '64, 118, 166');
-      const a = dark ? d.alpha : d.alpha * 0.55;
-      const tailX = d.x - d.drift * 2.4;
-      const tailY = d.y - d.len;
-      const grad = ctx.createLinearGradient(d.x, d.y, tailX, tailY);
-      grad.addColorStop(0, `rgba(${rgb}, ${a.toFixed(3)})`);
-      grad.addColorStop(1, `rgba(${rgb}, 0)`);
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = d.width;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(d.x, d.y);
-      ctx.lineTo(tailX, tailY);
-      ctx.stroke();
-
-      if (!reducedMotion) {
-        d.x += d.drift;
-        d.y += d.speed;
-        if (d.y > h + 24 || d.x < -30) {
-          if (d.y > h && ripples.length < 18 && Math.random() < 0.28) {
-            ripples.push({
-              x: d.x,
-              y: h - 8 - Math.random() * 26,
-              r: 2,
-              maxR: 12 + Math.random() * 16,
-              alpha: dark ? 0.34 : 0.22,
-              rgb
-            });
-          }
-          d.x = Math.random() * (w + 110);
-          d.y = -15 - Math.random() * 65;
-        }
-      }
-    }
-
-    // Natural puddle splash ripples
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      const rp = ripples[i];
-      rp.r += 0.52;
-      rp.alpha *= 0.94;
-      ctx.strokeStyle = `rgba(${rp.rgb}, ${rp.alpha.toFixed(3)})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.32, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      if (rp.r >= rp.maxR || rp.alpha < 0.02) ripples.splice(i, 1);
-    }
-  }
-
-  function tick() {
-    drawFrame();
-    if (!reducedMotion && !document.hidden) {
-      rafId = requestAnimationFrame(tick);
-    }
-  }
-
-  resize();
-  window.addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', () => {
-    cancelAnimationFrame(rafId);
-    if (!document.hidden && !reducedMotion) rafId = requestAnimationFrame(tick);
-  });
-
-  if (reducedMotion) {
-    drawFrame();
-  } else {
-    rafId = requestAnimationFrame(tick);
-  }
+  return 'light';
 }
 
 function getSavedUser() {
@@ -1926,67 +314,1419 @@ function clearUser() {
   } catch (e) {}
 }
 
+// --- Translation Helpers ---
+function getLangDict() {
+  if (typeof RAINOVA_I18N !== 'undefined' && RAINOVA_I18N[state.lang]) {
+    return RAINOVA_I18N[state.lang];
+  }
+  return null;
+}
+
+function getText(key, fallback) {
+  const dict = getLangDict();
+  if (dict && dict[key] !== undefined) return dict[key];
+  return fallback;
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function unitMM() {
+  return getText('unitMM', 'mm');
+}
+
+function translateRegime(name) {
+  const dict = getLangDict();
+  if (dict && dict.regime && dict.regime[name]) return dict.regime[name];
+  return name;
+}
+
+function translateRisk(name) {
+  const dict = getLangDict();
+  if (dict && dict.risk && dict.risk[name]) return dict.risk[name];
+  return name;
+}
+
+function translateTrend(name) {
+  const dict = getLangDict();
+  if (dict && dict.trend && dict.trend[name]) return dict.trend[name];
+  return name;
+}
+
+function getStateLabel(stateObj) {
+  const dict = getLangDict();
+  if (dict && dict.stateNames && dict.stateNames[stateObj.id]) {
+    return dict.stateNames[stateObj.id];
+  }
+  return stateObj.name;
+}
+
+function getDistrictLabel(loc) {
+  if (state.lang === 'ta' && loc.nameTa) return loc.nameTa;
+  return loc.name;
+}
+
+function getRegionLabel(loc) {
+  if (state.lang === 'ta' && loc.regionTa) return loc.regionTa;
+  return loc.region;
+}
+
+function getTakeawayText(loc) {
+  if (state.lang === 'ta' && loc.takeawayTa) return loc.takeawayTa;
+  return loc.takeaway;
+}
+
+// --- Location Data Helpers ---
+function getCurrentState() {
+  for (let i = 0; i < INDIA_STATES.length; i++) {
+    if (INDIA_STATES[i].id === state.stateId) return INDIA_STATES[i];
+  }
+  return INDIA_STATES[0];
+}
+
+function getDistrictList(stateObj) {
+  const target = stateObj || getCurrentState();
+  return target.districts || [];
+}
+
+function findDistrictById(id) {
+  for (let i = 0; i < INDIA_STATES.length; i++) {
+    const dists = INDIA_STATES[i].districts;
+    for (let j = 0; j < dists.length; j++) {
+      if (dists[j].id === id) return dists[j];
+    }
+  }
+  return getDistrictList()[0];
+}
+
+function getCurrentDistrict() {
+  const list = getDistrictList();
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].id === state.district) return list[i];
+  }
+  return findDistrictById(state.district) || list[0];
+}
+
+// --- Deterministic Sample Numbers ---
+function getHashNumber(str) {
+  let sum = 0;
+  for (let i = 0; i < str.length; i++) {
+    sum = (sum * 31 + str.charCodeAt(i)) % 100000;
+  }
+  return sum;
+}
+
+function getSampleDecimal(seed) {
+  const val = Math.abs(Math.sin(seed + 1)) * 1000;
+  return val - Math.floor(val);
+}
+
+function getRainClass(mm) {
+  if (mm < 2.5) return RAIN_CLASSES[0];
+  if (mm < 15.6) return RAIN_CLASSES[1];
+  if (mm < 35.6) return RAIN_CLASSES[2];
+  if (mm < 64.5) return RAIN_CLASSES[3];
+  if (mm < 115.6) return RAIN_CLASSES[4];
+  return RAIN_CLASSES[5];
+}
+
+function getRainLabel(rainObj) {
+  const dict = getLangDict();
+  if (dict && dict.rainLabels && dict.rainLabels[rainObj.key]) {
+    return dict.rainLabels[rainObj.key];
+  }
+  return rainObj.label;
+}
+
+function getRainRange(rainObj) {
+  const dict = getLangDict();
+  if (dict && dict.rainRanges && dict.rainRanges[rainObj.key]) {
+    return dict.rainRanges[rainObj.key];
+  }
+  return rainObj.range;
+}
+
+function buildRainBadge(mm) {
+  const cat = getRainClass(mm);
+  return '<span class="badge ' + cat.badgeClass + ' mt-1">' + escapeHtml(getRainLabel(cat)) + '</span>';
+}
+
+function buildRiskBadge(risk) {
+  let cls = 'text-bg-success';
+  if (risk === 'High attention') cls = 'text-bg-danger';
+  else if (risk === 'Elevated') cls = 'text-bg-warning';
+  return '<span class="badge ' + cls + '">' + escapeHtml(translateRisk(risk)) + '</span>';
+}
+
+function getOutlookDays(loc) {
+  const locSeed = getHashNumber(loc.id) % 5000;
+  const datesEn = ['6 Dec', '7 Dec', '8 Dec', '9 Dec', '10 Dec', '11 Dec', '12 Dec'];
+  const dict = getLangDict();
+  const dates = (dict && dict.decDates) ? dict.decDates : datesEn;
+  const wdays = (dict && dict.weekdays) ? dict.weekdays : WEEKDAYS_EN;
+  const scale = Math.max(0.35, loc.rain7 / 86.4);
+  const days = [];
+
+  for (let i = 0; i < 7; i++) {
+    const r = getSampleDecimal(locSeed + i * 17);
+    const mm = Math.round((1.5 + r * 28 * scale) * 10) / 10;
+    const prob = Math.min(96, Math.round(18 + mm * 1.15 + getSampleDecimal(locSeed + i * 5) * 14));
+    days.push({
+      day: wdays[i] || WEEKDAYS_EN[i],
+      date: dates[i] || datesEn[i],
+      mm: mm,
+      prob: prob
+    });
+  }
+  return days;
+}
+
+function getMonthDays(monthObj) {
+  const loc = getCurrentDistrict();
+  const locOffset = getHashNumber(loc.id) % 1000;
+  const result = [];
+  const baseValues = {
+    'Active monsoon': 22,
+    'Break monsoon': 2,
+    'Low / depression': 60,
+    'Coastal / hill': 30,
+    'Western disturbance': 12
+  };
+
+  for (let d = 1; d <= monthObj.days; d++) {
+    const seed = monthObj.index * 40 + d + locOffset;
+    const roll = getSampleDecimal(seed);
+    let regime = 'Western disturbance';
+    if (roll < 0.38) regime = 'Active monsoon';
+    else if (roll < 0.62) regime = 'Break monsoon';
+    else if (roll < 0.78) regime = 'Low / depression';
+    else if (roll < 0.92) regime = 'Coastal / hill';
+
+    const mm = Math.round(baseValues[regime] * (0.3 + getSampleDecimal(seed + 7) * 1.9) * 10) / 10;
+    const weekday = new Date(Date.UTC(2027, monthObj.index, d)).getUTCDay();
+
+    result.push({
+      day: d,
+      weekday: weekday,
+      mm: mm,
+      regime: regime,
+      prob: Math.min(95, Math.round(20 + mm * 0.9 + getSampleDecimal(seed + 3) * 15)),
+      confidence: Math.round(60 + getSampleDecimal(seed + 11) * 30)
+    });
+  }
+  return result;
+}
+
+// --- Toast & Theme Controls ---
+function showToast(message) {
+  const toastEl = document.getElementById('toast');
+  const bodyEl = document.getElementById('toastBody');
+  if (!toastEl || !bodyEl) return;
+  bodyEl.textContent = message;
+
+  if (window.bootstrap && window.bootstrap.Toast) {
+    const instance = window.bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 2300 });
+    instance.show();
+  } else {
+    toastEl.classList.add('show');
+    setTimeout(function () {
+      toastEl.classList.remove('show');
+    }, 2300);
+  }
+}
+
+function applyTheme(theme) {
+  state.theme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-bs-theme', state.theme);
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', state.theme === 'dark' ? '#0b1626' : '#0b355d');
+  }
+
+  const isDark = state.theme === 'dark';
+  const label = isDark ? getText('themeLight', 'Switch to light mode') : getText('themeDark', 'Switch to dark mode');
+  const symbol = isDark ? '\u2600' : '\u263E';
+
+  const buttons = [document.getElementById('themeToggle'), document.getElementById('loginThemeToggle')];
+  for (let i = 0; i < buttons.length; i++) {
+    const btn = buttons[i];
+    if (!btn) continue;
+    btn.textContent = symbol;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+  }
+
+  try {
+    localStorage.setItem('rainova_theme', state.theme);
+  } catch (e) {}
+}
+
+// --- Dropdown Option Builders ---
+function buildCountryOptions() {
+  return '<option value="india" selected>' + escapeHtml(getText('countryIndia', 'India')) + '</option>';
+}
+
+function buildStateOptions() {
+  const cur = getCurrentState();
+  let statesHtml = '';
+  let utsHtml = '';
+
+  for (let i = 0; i < INDIA_STATES.length; i++) {
+    const s = INDIA_STATES[i];
+    const sel = s.id === cur.id ? ' selected' : '';
+    const opt = '<option value="' + s.id + '"' + sel + '>' + escapeHtml(getStateLabel(s)) + '</option>';
+    if (s.type === 'state') statesHtml += opt;
+    else utsHtml += opt;
+  }
+
+  return '<optgroup label="' + escapeHtml(getText('optStates', 'States (28)')) + '">' + statesHtml + '</optgroup>' +
+         '<optgroup label="' + escapeHtml(getText('optUTs', 'Union Territories (8)')) + '">' + utsHtml + '</optgroup>';
+}
+
+function buildDistrictOptions() {
+  const list = getDistrictList();
+  let html = '';
+  for (let i = 0; i < list.length; i++) {
+    const d = list[i];
+    const sel = d.id === state.district ? ' selected' : '';
+    html += '<option value="' + d.id + '"' + sel + '>' + escapeHtml(getDistrictLabel(d)) + '</option>';
+  }
+  return html;
+}
+
+// --- Page Heading Helper ---
+function buildPageIntro(title, desc, tag) {
+  const badgeText = tag || getText('illustrativeData', 'ILLUSTRATIVE DATA');
+  return '<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">' +
+    '<div><h2 class="h3 fw-bold mb-1">' + title + '</h2>' +
+    '<p class="text-body-secondary small mb-0">' + desc + '</p></div>' +
+    '<span class="badge rounded-pill bg-body-tertiary border text-body">' + badgeText + '</span>' +
+    '</div>';
+}
+
+// --- Shell Rendering ---
+function renderShell() {
+  document.documentElement.lang = state.lang;
+  document.title = getText('pageTitleDoc', 'Rainova');
+
+  document.getElementById('brandTitle').textContent = getText('brandTitle', 'RAINOVA');
+  document.getElementById('brandSub').textContent = getText('brandSub', 'MONSOON REGIME FORECAST');
+  document.getElementById('sidebarCaption').textContent = getText('sidebarCaption', 'WORKSPACE');
+  document.getElementById('seasonTitle').textContent = getText('seasonTitle', 'Monsoon season');
+  document.getElementById('seasonDates').textContent = getText('seasonDates', 'June – September 2027');
+  document.getElementById('sidebarTagline').innerHTML = getText('sidebarTagline', 'Smarter rain forecasts,<br>one weather pattern at a time.');
+
+  let sideHtml = '';
+  let mobileHtml = '';
+  for (let i = 0; i < NAV_ITEMS.length; i++) {
+    const item = NAV_ITEMS[i];
+    const active = state.page === item.key ? ' active' : '';
+    const text = getText(item.key, item.label);
+    sideHtml += '<button type="button" class="nav-link' + active + '" data-page="' + item.key + '">' +
+      '<span>' + item.icon + '</span><span>' + escapeHtml(text) + '</span></button>';
+    if (i < 5) {
+      mobileHtml += '<button type="button" data-page="' + item.key + '" class="d-flex flex-column align-items-center w-100' + active + '">' +
+        '<span class="fs-6">' + item.icon + '</span><span class="mobile-nav-label">' + escapeHtml(text) + '</span></button>';
+    }
+  }
+  document.getElementById('sideNav').innerHTML = sideHtml;
+  document.getElementById('mobileNav').innerHTML = mobileHtml;
+
+  document.getElementById('countrySelect').innerHTML = buildCountryOptions();
+  document.getElementById('stateSelect').innerHTML = buildStateOptions();
+  document.getElementById('districtSelect').innerHTML = buildDistrictOptions();
+
+  const selCountryTxt = getText('selectCountry', 'Select region');
+  const selStateTxt = getText('selectState', 'Select state or union territory');
+  const selDistTxt = getText('selectDistrict', 'Select district');
+  document.getElementById('countrySelect').setAttribute('aria-label', selCountryTxt);
+  document.getElementById('stateSelect').setAttribute('aria-label', selStateTxt);
+  document.getElementById('districtSelect').setAttribute('aria-label', selDistTxt);
+  document.getElementById('countryLabel').textContent = selCountryTxt;
+  document.getElementById('stateLabel').textContent = selStateTxt;
+  document.getElementById('locationLabel').textContent = selDistTxt;
+
+  document.getElementById('langSelect').value = state.lang;
+  applyTheme(state.theme);
+
+  const shareBtn = document.getElementById('shareBtn');
+  if (shareBtn) {
+    const shareLbl = getText('shareLabel', 'Share link');
+    shareBtn.setAttribute('aria-label', shareLbl);
+    shareBtn.setAttribute('title', shareLbl);
+  }
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) {
+    const outLbl = getText('logoutLabel', 'Sign out');
+    logoutBtn.setAttribute('aria-label', outLbl);
+    logoutBtn.setAttribute('title', outLbl);
+  }
+
+  document.getElementById('menuToggle').setAttribute('aria-label', getText('menuOpenAria', 'Open navigation'));
+  document.getElementById('sideNav').setAttribute('aria-label', getText('mainNavAria', 'Main navigation'));
+  document.getElementById('mobileNav').setAttribute('aria-label', getText('mobileNavAria', 'Mobile navigation'));
+  document.getElementById('brandHomeLink').setAttribute('aria-label', getText('brandTitle', 'Rainova') + ' home');
+  document.getElementById('demoText').textContent = getText('demo', 'DEMO · Sample data only');
+
+  let activeLabel = 'Overview';
+  for (let j = 0; j < NAV_ITEMS.length; j++) {
+    if (NAV_ITEMS[j].key === state.page) activeLabel = NAV_ITEMS[j].label;
+  }
+  document.getElementById('pageTitle').textContent = getText(state.page, activeLabel);
+  document.getElementById('crumb').textContent = getText('crumb', 'RAINOVA · WEATHER INTELLIGENCE');
+}
+
+// --- Page 1: Overview ---
+function renderOverviewPage() {
+  const loc = getCurrentDistrict();
+  const list = getDistrictList();
+  const watchList = [];
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].risk !== 'Monitor') watchList.push(list[i]);
+  }
+  const sourceWatch = watchList.length > 0 ? watchList : list;
+  const watchItems = sourceWatch.slice(0, 4);
+  const days = getOutlookDays(loc);
+
+  const shares = [
+    ['Active monsoon', 38, '#0b4f8a'],
+    ['Break monsoon', 24, '#1f6f96'],
+    ['Low / depression', 16, '#10285c'],
+    ['Coastal / hill', 14, '#0c6478'],
+    ['Western disturbance', 8, '#3d5683']
+  ];
+
+  const roles = getText('roles', [
+    ['&#127793;', 'Farmers', 'Sowing, spraying and harvest windows', 'farmer'],
+    ['&#9873;', 'District officers', 'Monitor rainfall patterns and risks', 'disaster'],
+    ['&#9636;', 'Forecasters', 'Compare model performance', 'scorecard'],
+    ['&#8982;', 'Planners', 'Browse India states and districts', 'districts']
+  ]);
+
+  let progressHtml = '<div class="progress mb-3" style="height: 12px;">';
+  let legendHtml = '<div class="row g-2">';
+  for (let s = 0; s < shares.length; s++) {
+    const sh = shares[s];
+    const rName = escapeHtml(translateRegime(sh[0]));
+    progressHtml += '<div class="progress-bar" role="progressbar" style="width: ' + sh[1] + '%; background-color: ' + sh[2] + ';" aria-label="' + rName + '"></div>';
+    legendHtml += '<div class="col-6 small d-flex justify-content-between align-items-center">' +
+      '<span><span class="badge me-1" style="background-color:' + sh[2] + '">&nbsp;</span>' + rName + '</span>' +
+      '<strong>' + sh[1] + '%</strong></div>';
+  }
+  progressHtml += '</div>';
+  legendHtml += '</div>';
+
+  let rolesHtml = '<div class="row g-2">';
+  for (let r = 0; r < roles.length; r++) {
+    const role = roles[r];
+    rolesHtml += '<div class="col-12 col-sm-6">' +
+      '<button type="button" class="btn btn-outline-secondary text-start w-100 h-100 p-2" data-page="' + role[3] + '">' +
+      '<div class="d-flex align-items-start gap-2">' +
+      '<span class="fs-5">' + role[0] + '</span>' +
+      '<span><b class="d-block small text-body">' + role[1] + '</b>' +
+      '<small class="text-body-secondary" style="font-size:11px">' + role[2] + '</small></span>' +
+      '</div></button></div>';
+  }
+  rolesHtml += '</div>';
+
+  let outlookHtml = '<div class="row g-2">';
+  for (let d = 0; d < days.length; d++) {
+    const dayObj = days[d];
+    outlookHtml += '<div class="col-6 col-sm-4 col-lg">' +
+      '<div class="border rounded-3 p-2 h-100 bg-body-tertiary">' +
+      '<div class="fw-bold small">' + escapeHtml(dayObj.day) + '</div>' +
+      '<div class="text-body-secondary mb-2" style="font-size:11px">' + escapeHtml(dayObj.date) + '</div>' +
+      '<div class="h5 fw-bold mb-1">' + dayObj.mm + ' <small class="fs-6 fw-normal text-body-secondary">' + escapeHtml(unitMM()) + '</small></div>' +
+      buildRainBadge(dayObj.mm) +
+      '<div class="text-body-secondary mt-2" style="font-size:11px">' + dayObj.prob + escapeHtml(getText('chance', '% chance')) + '</div>' +
+      '</div></div>';
+  }
+  outlookHtml += '</div>';
+
+  let watchHtml = '<div class="list-group list-group-flush">';
+  for (let w = 0; w < watchItems.length; w++) {
+    const item = watchItems[w];
+    watchHtml += '<div class="list-group-item px-0 d-flex justify-content-between align-items-center bg-transparent">' +
+      '<div><div class="fw-bold small">' + escapeHtml(getDistrictLabel(item)) + '</div>' +
+      '<div class="text-body-secondary" style="font-size:11px">' + item.rain7 + ' ' + escapeHtml(getText('sample7dSuffix', 'mm · sample 7-day rainfall')) + '</div></div>' +
+      buildRiskBadge(item.risk) +
+      '</div>';
+  }
+  watchHtml += '</div>';
+
+  return '<section class="hero-banner p-4 p-lg-5 mb-4 shadow-sm">' +
+    '<div class="small fw-bold text-uppercase text-info mb-2">' + getText('heroKicker', 'RAINOVA · WEATHER INTELLIGENCE') + '</div>' +
+    '<h2 class="display-6 fw-bold mb-2">' + getText('hero', 'See the rain pattern. Plan with confidence.') + '</h2>' +
+    '<p class="mb-4" style="max-width:560px">' + getText('heroText', 'Regime-aware rainfall guidance by Rainova to help farmers, district teams and forecasters make clearer local decisions.') + '</p>' +
+    '<div class="d-flex flex-wrap gap-2">' +
+    '<button type="button" class="btn btn-light fw-semibold" data-page="calendar">' + getText('calendarBtn', 'Explore season calendar') + ' &#8599;</button>' +
+    '<button type="button" class="btn btn-outline-light fw-semibold" data-page="farmer">' + getText('farmerBtn', 'Get farmer guidance') + ' &rarr;</button>' +
+    '</div></section>' +
+
+    '<div class="row g-3 mb-4">' +
+    '<div class="col-6 col-lg-3"><div class="card h-100 shadow-sm"><div class="card-body">' +
+    '<div class="text-body-secondary small mb-2">' + getText('statRegime', 'Current regime') + '</div>' +
+    '<div class="h5 fw-bold mb-1">' + escapeHtml(translateRegime(loc.regime)) + '</div>' +
+    '<div class="text-body-secondary" style="font-size:11px">' + getText('statRegimeNote', 'Illustrative classification') + '</div>' +
+    '</div></div></div>' +
+    '<div class="col-6 col-lg-3"><div class="card h-100 shadow-sm"><div class="card-body">' +
+    '<div class="text-body-secondary small mb-2">' + getText('statRain7', '7-day sample rainfall') + '</div>' +
+    '<div class="h4 fw-bold mb-1">' + loc.rain7 + ' <small class="fs-6 fw-normal">' + escapeHtml(unitMM()) + '</small></div>' +
+    '<div class="text-body-secondary" style="font-size:11px">' + getText('statSelectedLoc', 'Selected location:') + ' ' + escapeHtml(getDistrictLabel(loc)) + '</div>' +
+    '</div></div></div>' +
+    '<div class="col-6 col-lg-3"><div class="card h-100 shadow-sm"><div class="card-body">' +
+    '<div class="text-body-secondary small mb-2">' + getText('statWatch', 'Locations to watch') + '</div>' +
+    '<div class="h4 fw-bold mb-1">' + watchList.length + '</div>' +
+    '<div class="text-body-secondary" style="font-size:11px">' + escapeHtml(getStateLabel(getCurrentState())) + ' · ' + getText('statWatchNote', 'Elevated / high') + '</div>' +
+    '</div></div></div>' +
+    '<div class="col-6 col-lg-3"><div class="card h-100 shadow-sm"><div class="card-body">' +
+    '<div class="text-body-secondary small mb-2">' + getText('statConf', 'Model confidence') + '</div>' +
+    '<div class="h4 fw-bold mb-1">' + loc.confidence + '%</div>' +
+    '<div class="text-body-secondary" style="font-size:11px">' + getText('statConfNote', 'Illustrative confidence score') + '</div>' +
+    '</div></div></div></div>' +
+
+    '<div class="row g-3 mb-4">' +
+    '<div class="col-lg-6"><div class="card h-100 shadow-sm"><div class="card-body">' +
+    '<h3 class="h6 fw-bold mb-1">' + getText('modelSeesTitle', 'What the model sees') + '</h3>' +
+    '<p class="text-body-secondary small mb-3">' + getText('modelSeesSub', 'Illustrative distribution across weather regimes') + '</p>' +
+    progressHtml + legendHtml +
+    '</div></div></div>' +
+    '<div class="col-lg-6"><div class="card h-100 shadow-sm"><div class="card-body">' +
+    '<h3 class="h6 fw-bold mb-1">' + getText('nextMoveTitle', 'Plan your next move') + '</h3>' +
+    '<p class="text-body-secondary small mb-3">' + getText('nextMoveSub', 'Quick pathways for different users') + '</p>' +
+    rolesHtml +
+    '</div></div></div></div>' +
+
+    '<div class="card shadow-sm mb-4"><div class="card-body">' +
+    '<div class="d-flex justify-content-between align-items-center mb-3">' +
+    '<div><h3 class="h6 fw-bold mb-1">' + getText('outlookTitle', '7-day rainfall outlook') + '</h3>' +
+    '<p class="text-body-secondary small mb-0">' + getText('outlookSubPrefix', 'Sample values') + ' · ' + escapeHtml(getDistrictLabel(loc)) + ' (' + escapeHtml(getStateLabel(getCurrentState())) + ') · ' + getText('outlookMonth', 'December 2026') + '</p></div>' +
+    '<button type="button" class="btn btn-link btn-sm text-decoration-none fw-semibold" data-page="calendar">' + getText('openCalendar', 'Open calendar &#8599;') + '</button>' +
+    '</div>' + outlookHtml + '</div></div>' +
+
+    '<div class="row g-3">' +
+    '<div class="col-lg-6"><div class="card h-100 shadow-sm"><div class="card-body">' +
+    '<div class="d-flex justify-content-between align-items-center mb-2">' +
+    '<div><h3 class="h6 fw-bold mb-1">' + getText('watchTitle', 'Locations to watch') + '</h3>' +
+    '<p class="text-body-secondary small mb-0">' + escapeHtml(getStateLabel(getCurrentState())) + ' · ' + getText('watchSub', 'Selected illustrative signals') + '</p></div>' +
+    '<button type="button" class="btn btn-link btn-sm text-decoration-none fw-semibold" data-page="disaster">' + getText('viewAll', 'View all &#8599;') + '</button>' +
+    '</div>' + watchHtml + '</div></div></div>' +
+    '<div class="col-lg-6"><div class="card h-100 shadow-sm"><div class="card-body">' +
+    '<h3 class="h6 fw-bold mb-1">' + getText('clearerTitle', 'A clearer way to read rainfall') + '</h3>' +
+    '<p class="text-body-secondary small mb-3">' + getText('clearerSub', 'The regime provides context around the number.') + '</p>' +
+    '<div class="alert alert-info small mb-3">' + getText('clearerBody', 'A 40 mm rainfall day can mean different things depending on the weather pattern. Rainova groups days into regimes, then presents local rainfall and confidence together to support better interpretation.') + '</div>' +
+    '<button type="button" class="btn btn-outline-primary btn-sm fw-semibold" data-page="about">' + getText('understandProject', 'Understand the project &rarr;') + '</button>' +
+    '</div></div></div></div>';
+}
+
+// --- Page 2: Season Calendar ---
+function renderCalendarPage() {
+  let monthObj = MONTHS[0];
+  for (let i = 0; i < MONTHS.length; i++) {
+    if (MONTHS[i].key === state.month) { monthObj = MONTHS[i]; break; }
+  }
+  const dict = getLangDict();
+  const monthLabelFn = function (m) {
+    if (dict && dict.months && dict.months[m.key]) return dict.months[m.key];
+    return m.name;
+  };
+  const mName = monthLabelFn(monthObj);
+  const days = getMonthDays(monthObj);
+  let selected = days[0];
+  for (let s = 0; s < days.length; s++) {
+    if (days[s].day === state.selectedDay) { selected = days[s]; break; }
+  }
+  const weekdays = (dict && dict.weekdays) ? dict.weekdays : WEEKDAYS_EN;
+  const loc = getCurrentDistrict();
+
+  let tabsHtml = '<ul class="nav nav-pills gap-1">';
+  for (let m = 0; m < MONTHS.length; m++) {
+    const mo = MONTHS[m];
+    const active = state.month === mo.key ? ' active' : '';
+    tabsHtml += '<li class="nav-item"><button type="button" class="nav-link py-1 px-3 small' + active + '" data-month="' + mo.key + '">' + escapeHtml(monthLabelFn(mo)) + '</button></li>';
+  }
+  tabsHtml += '</ul>';
+
+  let calGridHtml = '<div class="calendar-grid">';
+  for (let w = 0; w < weekdays.length; w++) {
+    calGridHtml += '<div class="text-center text-body-secondary fw-bold text-uppercase py-1" style="font-size:11px">' + escapeHtml(weekdays[w]) + '</div>';
+  }
+  for (let b = 0; b < days[0].weekday; b++) {
+    calGridHtml += '<div></div>';
+  }
+  for (let d = 0; d < days.length; d++) {
+    const dayItem = days[d];
+    const cls = dayItem.day === state.selectedDay
+      ? 'btn btn-sm border-primary border-2 bg-primary-subtle w-100 day-cell text-body'
+      : 'btn btn-sm btn-outline-secondary w-100 day-cell text-body';
+    const cat = getRainClass(dayItem.mm);
+    calGridHtml += '<button type="button" class="' + cls + '" data-day="' + dayItem.day + '">' +
+      '<span class="day-dot" style="background-color:' + cat.color + '"></span>' +
+      '<div class="fw-bold small">' + dayItem.day + '</div>' +
+      '<div class="text-body-secondary mt-2 day-mm">' + dayItem.mm + ' ' + escapeHtml(unitMM()) + '</div>' +
+      '</button>';
+  }
+  calGridHtml += '</div>';
+
+  let legendHtml = '<div class="d-flex flex-wrap gap-3 mt-3">';
+  for (let r = 0; r < RAIN_CLASSES.length; r++) {
+    const rc = RAIN_CLASSES[r];
+    legendHtml += '<span class="small text-body-secondary d-flex align-items-center gap-1">' +
+      '<span class="d-inline-block rounded-1" style="width:10px;height:10px;background-color:' + rc.color + '"></span>' +
+      escapeHtml(getRainLabel(rc)) + '</span>';
+  }
+  legendHtml += '</div>';
+
+  let barsHtml = '<div class="bar-chart">';
+  for (let k = 0; k < 14 && k < days.length; k++) {
+    const bd = days[k];
+    const pct = Math.max(5, Math.min(100, Math.round((bd.mm / 80) * 100)));
+    barsHtml += '<div class="bar-col">' +
+      '<div class="bar-fill" style="height:' + pct + '%;background-color:' + getRainClass(bd.mm).color + '" title="' + bd.mm + ' ' + escapeHtml(unitMM()) + '"></div>' +
+      '<small class="text-body-secondary">' + bd.day + '</small>' +
+      '</div>';
+  }
+  barsHtml += '</div>';
+
+  const whyText = dict
+    ? (escapeHtml(translateRegime(selected.regime)) + ' — ' + getText('whyPatternBody', ''))
+    : (escapeHtml(selected.regime) + ' conditions are used as the context for this illustrative rainfall value. The rain class is calculated using the displayed daily thresholds.');
+
+  return buildPageIntro(
+    getText('calTitle', 'Season calendar'),
+    getText('calDesc', 'Explore the illustrative monsoon season day by day. Select any date to inspect its rainfall class, regime and confidence.'),
+    getText('calSeasonTag', 'JUNE – SEPTEMBER 2027')
+  ) +
+  '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">' +
+  tabsHtml +
+  '<span class="badge bg-body-tertiary border text-body">' + escapeHtml(getDistrictLabel(loc)) + ' · ' + getText('dailyRainUnit', 'Daily rainfall · mm') + '</span>' +
+  '</div>' +
+  '<div class="row g-3 mb-3">' +
+  '<div class="col-lg-8"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + escapeHtml(mName) + ' 2027</h3>' +
+  '<p class="text-body-secondary small mb-3">' + getText('selectDateSub', 'Select a date to view its sample details') + '</p>' +
+  calGridHtml + legendHtml +
+  '</div></div></div>' +
+  '<div class="col-lg-4"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('selectedDay', 'Selected day') + '</h3>' +
+  '<p class="text-body-secondary small mb-2">' + escapeHtml(mName) + ' ' + selected.day + ', 2027</p>' +
+  '<span class="badge text-bg-secondary mb-2">' + escapeHtml(translateRegime(selected.regime)) + '</span>' +
+  '<div class="h2 fw-bold mb-1">' + selected.mm + ' <small class="fs-6 fw-normal text-body-secondary">' + getText('mmPerDay', 'mm / day') + '</small></div>' +
+  buildRainBadge(selected.mm) +
+  '<div class="row g-2 my-3">' +
+  '<div class="col-6"><div class="p-2 rounded bg-body-tertiary border"><small class="text-body-secondary d-block">' + getText('rainProb', 'Rain probability') + '</small><strong>' + selected.prob + '%</strong></div></div>' +
+  '<div class="col-6"><div class="p-2 rounded bg-body-tertiary border"><small class="text-body-secondary d-block">' + getText('sampleConf', 'Sample confidence') + '</small><strong>' + selected.confidence + '%</strong></div></div>' +
+  '</div>' +
+  '<div class="alert alert-info small mb-2"><b>' + getText('whyPatternTitle', 'Why this pattern?') + '</b><br>' + whyText + '</div>' +
+  '<p class="text-body-secondary mb-0" style="font-size:11px">' + getText('calDisclaimer', 'This date is generated sample data and is not an operational forecast.') + '</p>' +
+  '</div></div></div></div>' +
+  '<div class="card shadow-sm"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('fortnightTitle', 'Fortnight rainfall pattern') + '</h3>' +
+  '<p class="text-body-secondary small mb-3">' + getText('fortnightSub', 'Illustrative daily totals for the first two weeks') + '</p>' +
+  barsHtml +
+  '</div></div>';
+}
+
+// --- Page 3: Farmer Help ---
+function renderFarmerPage() {
+  const activities = ['Sowing', 'Spraying', 'Harvesting', 'Drying grain'];
+  const crops = ['Paddy', 'Cotton', 'Groundnut', 'Banana', 'Other'];
+  const dates = ['2027-06-18', '2027-06-21', '2027-06-24', '2027-06-27'];
+  const rainValues = [18.4, 4.2, 42.8, 1.2];
+  const confValues = [82, 76, 79, 68];
+
+  let dateIdx = dates.indexOf(state.date);
+  if (dateIdx < 0) dateIdx = 0;
+
+  const loc = getCurrentDistrict();
+  const dict = getLangDict();
+  const actMap = (dict && dict.activities) ? dict.activities : {};
+  const cropMap = (dict && dict.crops) ? dict.crops : {};
+  const juneLabel = (dict && dict.months && dict.months.jun) ? dict.months.jun : 'June';
+
+  const getActLabel = function (a) { return actMap[a] || a; };
+  const getCropLabel = function (c) { return cropMap[c] || c; };
+
+  let actButtonsHtml = '<div class="d-flex flex-wrap gap-2">';
+  for (let i = 0; i < activities.length; i++) {
+    const act = activities[i];
+    const cls = state.activity === act ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
+    actButtonsHtml += '<button type="button" class="' + cls + '" data-activity="' + act + '">' + escapeHtml(getActLabel(act)) + '</button>';
+  }
+  actButtonsHtml += '</div>';
+
+  let cropButtonsHtml = '<div class="d-flex flex-wrap gap-2">';
+  for (let j = 0; j < crops.length; j++) {
+    const cr = crops[j];
+    const cls = state.crop === cr ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
+    cropButtonsHtml += '<button type="button" class="' + cls + '" data-crop="' + cr + '">' + escapeHtml(getCropLabel(cr)) + '</button>';
+  }
+  cropButtonsHtml += '</div>';
+
+  let dateOptionsHtml = '';
+  for (let k = 0; k < dates.length; k++) {
+    const dayNum = dates[k].split('-')[2];
+    const labelDate = dayNum + ' ' + juneLabel + ' 2027';
+    const sel = state.date === dates[k] ? ' selected' : '';
+    dateOptionsHtml += '<option value="' + dates[k] + '"' + sel + '>' + escapeHtml(labelDate) + ' · ' + rainValues[k] + ' ' + escapeHtml(unitMM()) + '</option>';
+  }
+
+  let resultHtml = '';
+  if (state.farmerResult) {
+    const isSuitable = (state.activity === 'Drying grain' || state.activity === 'Harvesting')
+      ? (dateIdx === 0 || dateIdx === 2)
+      : (dateIdx === 1);
+    const verdict = isSuitable ? getText('moreSuitable', 'More suitable') : getText('waitReview', 'Wait and review');
+    const alertStyle = isSuitable ? 'alert-success' : 'alert-warning';
+    const tpl = getText('farmerResultTemplate', 'For {activity} · {crop} · {location} ({state}), the selected sample date shows a rainfall context that may need local review.');
+    const resultMsg = tpl
+      .replace('{activity}', '<b>' + escapeHtml(getActLabel(state.activity)) + '</b>')
+      .replace('{crop}', '<b>' + escapeHtml(getCropLabel(state.crop)) + '</b>')
+      .replace('{location}', '<b>' + escapeHtml(getDistrictLabel(loc)) + '</b>')
+      .replace('{state}', '<b>' + escapeHtml(getStateLabel(getCurrentState())) + '</b>');
+
+    resultHtml = '<div class="alert ' + alertStyle + ' mt-3 mb-0">' +
+      '<div class="badge bg-body-tertiary border text-body mb-2">' + getText('guidanceTag', 'ILLUSTRATIVE GUIDANCE · NOT AGRONOMIC ADVICE') + '</div>' +
+      '<h4 class="h5 fw-bold mb-1">' + verdict + '</h4>' +
+      '<p class="small mb-2">' + resultMsg + '</p>' +
+      '<div class="row g-2 mb-2">' +
+      '<div class="col-6 col-sm-4"><div class="p-2 bg-body rounded border"><small class="text-body-secondary d-block">' + getText('sampleRain', 'Sample rainfall') + '</small><strong>' + rainValues[dateIdx] + ' ' + escapeHtml(unitMM()) + '</strong></div></div>' +
+      '<div class="col-6 col-sm-4"><div class="p-2 bg-body rounded border"><small class="text-body-secondary d-block">' + getText('illConf', 'Illustrative confidence') + '</small><strong>' + confValues[dateIdx] + '%</strong></div></div>' +
+      '</div>' +
+      '<details><summary class="small fw-bold" style="cursor:pointer">' + getText('whyGuidance', 'Why this guidance?') + '</summary>' +
+      '<p class="small mb-0 mt-1">' + getText('whyGuidanceBody', 'This demo uses a small sample table based on activity type and rainfall. It does not use live weather, soil, crop-stage or local extension-service data. Check an official forecast and speak with a local agricultural officer before making decisions.') + '</p>' +
+      '</details></div>';
+  }
+
+  const terms = getText('terms', [
+    ['Active monsoon', 'Widespread monsoon flow with repeated rain over an area.'],
+    ['Break spell', 'A period when monsoon rain becomes weaker or less widespread.'],
+    ['Heavy rainfall', 'A daily total from 64.5 mm to below 115.6 mm.'],
+    ['Low-pressure system', 'A broad area of lower air pressure that can organise rain.']
+  ]);
+
+  let termsHtml = '<div class="row g-3">';
+  for (let t = 0; t < terms.length; t++) {
+    termsHtml += '<div class="col-sm-6 col-lg-3"><div class="border rounded-3 p-3 h-100 bg-body-tertiary">' +
+      '<div class="fw-bold small mb-1">' + terms[t][0] + '</div>' +
+      '<div class="text-body-secondary" style="font-size:12px">' + terms[t][1] + '</div>' +
+      '</div></div>';
+  }
+  termsHtml += '</div>';
+
+  return buildPageIntro(
+    getText('farmerTitle', 'Farmer help'),
+    getText('farmerDesc', 'A simple planning guide that translates the sample rainfall outlook into practical questions. Always confirm conditions with local agricultural and official advisories.')
+  ) +
+  '<div class="card shadow-sm mb-4"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('buildPlan', 'Build your activity plan') + '</h3>' +
+  '<p class="text-body-secondary small mb-3">' + getText('buildPlanSub', 'Choose an activity, crop and preferred sample date') + '</p>' +
+  '<div class="row g-3">' +
+  '<div class="col-md-6"><div class="text-uppercase text-body-secondary fw-bold mb-1" style="font-size:11px">' + getText('step1', 'STEP 01 · ACTIVITY') + '</div>' +
+  '<label class="form-label small fw-semibold">' + getText('qActivity', 'What are you planning to do?') + '</label>' + actButtonsHtml + '</div>' +
+  '<div class="col-md-6"><div class="text-uppercase text-body-secondary fw-bold mb-1" style="font-size:11px">' + getText('step2', 'STEP 02 · CROP') + '</div>' +
+  '<label class="form-label small fw-semibold">' + getText('qCrop', 'Which crop are you working with?') + '</label>' + cropButtonsHtml + '</div>' +
+  '<div class="col-md-6"><div class="text-uppercase text-body-secondary fw-bold mb-1" style="font-size:11px">' + getText('step3', 'STEP 03 · DATE') + '</div>' +
+  '<label class="form-label small fw-semibold" for="farmerDate">' + getText('qDate', 'Choose a preferred sample date') + '</label>' +
+  '<select class="form-select" id="farmerDate">' + dateOptionsHtml + '</select></div>' +
+  '<div class="col-md-6"><div class="text-uppercase text-body-secondary fw-bold mb-1" style="font-size:11px">' + getText('yourLoc', 'YOUR LOCATION') + '</div>' +
+  '<label class="form-label small fw-semibold">' + getText('selectedLocLabel', 'Selected location') + '</label>' +
+  '<div class="alert alert-light border small mb-0"><b>' + escapeHtml(getDistrictLabel(loc)) + '</b> · ' + escapeHtml(getStateLabel(getCurrentState())) + '<br>' +
+  getText('currentContext', 'Current context:') + ' ' + escapeHtml(translateRegime(loc.regime)) + '. ' + getText('sampleConf', 'Sample confidence') + ' ' + loc.confidence + '%.</div></div>' +
+  '</div>' +
+  '<div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary fw-semibold" data-action="farmer-submit">' + getText('getGuidance', 'Get sample guidance &rarr;') + '</button></div>' +
+  resultHtml +
+  '</div></div>' +
+  '<div class="card shadow-sm"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('weatherWords', 'Weather words made simple') + '</h3>' +
+  '<p class="text-body-secondary small mb-3">' + getText('weatherWordsSub', 'A quick guide to the regime labels used in Rainova') + '</p>' +
+  termsHtml +
+  '</div></div>';
+}
+
+// --- Page 4: Locations Explorer ---
+function findNearestPin(px, py, pins) {
+  let bestPin = pins[0];
+  let bestDist = Infinity;
+  for (let i = 0; i < pins.length; i++) {
+    const dx = pins[i][0] - px;
+    const dy = pins[i][1] - py;
+    const dist = dx * dx + dy * dy;
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestPin = pins[i];
+    }
+  }
+  return bestPin;
+}
+
+function getDistrictPin(stateObj, selected, mapData) {
+  const pins = (mapData.pins && mapData.pins.length > 0) ? mapData.pins : [[170, 205]];
+  const box = mapData.box || [28, 28, 284, 354];
+  const bx = box[0];
+  const by = box[1];
+  const bw = box[2];
+  const bh = box[3];
+
+  // Tamil Nadu coordinates are calibrated directly to the Tamil Nadu SVG shape
+  if (stateObj.id === 'tamil_nadu' && selected && typeof selected.x === 'number' && typeof selected.y === 'number') {
+    const px = Math.round((bx + ((selected.x - 56) / (274 - 56)) * bw) * 10) / 10;
+    const py = Math.round((by + ((selected.y - 22) / (388 - 22)) * bh) * 10) / 10;
+    return [px, py];
+  }
+
+  // Other states: project lat/lon into bounding box and choose nearest interior state pin
+  const latlon = selected ? DISTRICT_LATLON[selected.id] : null;
+  const bounds = STATE_GEO_BOUNDS[stateObj.id];
+  if (latlon && bounds) {
+    const rx = Math.max(0.05, Math.min(0.95, (latlon[1] - bounds[2]) / Math.max(0.01, bounds[3] - bounds[2])));
+    const ry = Math.max(0.05, Math.min(0.95, (bounds[1] - latlon[0]) / Math.max(0.01, bounds[1] - bounds[0])));
+    return findNearestPin(bx + rx * bw, by + ry * bh, pins);
+  }
+
+  const pinIndex = selected ? (getHashNumber(selected.id) % pins.length) : 0;
+  return pins[pinIndex];
+}
+
+function buildStateMapHtml(stateObj, focused, allInState) {
+  const mapData = (typeof STATE_MAPS !== 'undefined') ? STATE_MAPS[stateObj.id] : null;
+  if (!mapData) return '';
+
+  const selected = focused || allInState[0];
+  const pt = getDistrictPin(stateObj, selected, mapData);
+  const dark = state.theme === 'dark';
+  const fillShape = dark ? '#173d63' : '#d6e8f0';
+  const strokeShape = dark ? '#38bdf8' : '#6c95b0';
+  const textFill = dark ? '#e2f1ff' : '#123d5e';
+
+  let pinColor = '#247ba5';
+  if (selected && selected.risk === 'High attention') pinColor = '#dc3545';
+  else if (selected && selected.risk === 'Elevated') pinColor = '#e29a1f';
+
+  const label = selected ? ((selected.id === 'nilgiris' && state.lang !== 'ta') ? 'Nilgiris' : getDistrictLabel(selected)) : '';
+  const textX = pt[0] > 210 ? pt[0] - 13 : (pt[0] < 130 ? pt[0] + 13 : pt[0]);
+  const textY = (pt[0] >= 130 && pt[0] <= 210) ? (pt[1] > 70 ? pt[1] - 15 : pt[1] + 21) : pt[1] + 4;
+  const anchor = pt[0] > 210 ? 'end' : (pt[0] < 130 ? 'start' : 'middle');
+
+  return '<div class="map-box border">' +
+    '<svg viewBox="0 0 340 410" role="img" aria-label="' + escapeHtml(getStateLabel(stateObj)) + '">' +
+    '<path d="' + mapData.d + '" fill="' + fillShape + '" stroke="' + strokeShape + '" stroke-width="2.2" stroke-linejoin="round" />' +
+    '<g class="map-point" data-focus="' + selected.id + '">' +
+    '<circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="14" fill="' + pinColor + '" fill-opacity="0.25" />' +
+    '<circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="8" fill="' + pinColor + '" stroke="#ffffff" stroke-width="2.5" />' +
+    '<text x="' + textX + '" y="' + textY + '" text-anchor="' + anchor + '" fill="' + textFill + '" font-size="10" font-weight="600">' + escapeHtml(label) + '</text>' +
+    '</g></svg>' +
+    '<div class="text-body-secondary mt-2" style="font-size:11px">' + getText('tnMapNote', 'ILLUSTRATIVE REGIONAL VIEW · NOT TO SCALE') + '</div>' +
+    '</div>';
+}
+
+function getFilteredDistricts() {
+  const query = state.search.trim().toLowerCase();
+  const list = getDistrictList();
+  if (!query) return list;
+
+  const filtered = [];
+  for (let i = 0; i < list.length; i++) {
+    const d = list[i];
+    const matchName = String(d.name || '').toLowerCase().indexOf(query) !== -1;
+    const matchNameTa = String(d.nameTa || '').toLowerCase().indexOf(query) !== -1;
+    const matchReg = String(d.region || '').toLowerCase().indexOf(query) !== -1;
+    if (matchName || matchNameTa || matchReg) filtered.push(d);
+  }
+  return filtered;
+}
+
+function renderDistrictListHtml(list) {
+  if (list.length === 0) {
+    return '<div class="text-center text-body-secondary small py-4">' + getText('noLocMatch', 'No locations match your search.') + '</div>';
+  }
+  const unit7d = getText('unit7d', '7d');
+  let html = '';
+  for (let i = 0; i < list.length; i++) {
+    const d = list[i];
+    const active = d.id === state.districtFocus ? ' active' : '';
+    html += '<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center' + active + '" data-focus="' + d.id + '">' +
+      '<span><b class="d-block small">' + escapeHtml(getDistrictLabel(d)) + '</b>' +
+      '<small class="opacity-75" style="font-size:11px">' + escapeHtml(getRegionLabel(d)) + ' · ' + d.rain7 + ' ' + escapeHtml(unitMM()) + ' / ' + escapeHtml(unit7d) + '</small></span>' +
+      buildRiskBadge(d.risk) +
+      '</button>';
+  }
+  return html;
+}
+
+function renderLocationsPage() {
+  const stateObj = getCurrentState();
+  const allInState = getDistrictList(stateObj);
+  const filtered = getFilteredDistricts();
+  const d = getCurrentDistrict();
+  const rawMapSub = getText('tnMapTitle', 'Regional view');
+  const mapHeading = escapeHtml(getStateLabel(stateObj)) + ' · ' + rawMapSub.replace(/^.*?·\s*/, '');
+
+  return buildPageIntro(
+    getText('locTitle', 'India location explorer'),
+    getText('locDesc', 'Select India, drill down across all 28 Indian states and 8 union territories, and pick any district to view its illustrative monsoon outlook.')
+  ) +
+  '<div class="card shadow-sm mb-3"><div class="card-body"><div class="row g-3">' +
+  '<div class="col-md-4"><label class="form-label small fw-bold text-uppercase text-body-secondary" for="explorerCountry">' + getText('labelCountry', 'Country') + '</label>' +
+  '<select class="form-select" id="explorerCountry">' + buildCountryOptions() + '</select></div>' +
+  '<div class="col-md-4"><label class="form-label small fw-bold text-uppercase text-body-secondary" for="explorerState">' + getText('labelState', 'State / UT') + '</label>' +
+  '<select class="form-select" id="explorerState">' + buildStateOptions() + '</select></div>' +
+  '<div class="col-md-4"><label class="form-label small fw-bold text-uppercase text-body-secondary" for="explorerDistrict">' + getText('labelDistrict', 'District') + '</label>' +
+  '<select class="form-select" id="explorerDistrict">' + buildDistrictOptions() + '</select></div>' +
+  '</div></div></div>' +
+
+  '<div class="row g-3 mb-3">' +
+  '<div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + mapHeading + '</h3>' +
+  '<p class="text-body-secondary small mb-3">' + getText('tnMapSub', 'Select a marker or a district from the list') + '</p>' +
+  buildStateMapHtml(stateObj, d, allInState) +
+  '</div></div></div>' +
+  '<div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<div class="d-flex justify-content-between align-items-center mb-2">' +
+  '<h3 class="h6 fw-bold mb-0">' + escapeHtml(getStateLabel(stateObj)) + ' · ' + getText('locListTitle', 'Districts list') + '</h3>' +
+  '<span class="small text-body-secondary" id="districtShownCount">' + filtered.length + ' ' + getText('locsShown', 'districts shown') + '</span>' +
+  '</div>' +
+  '<input type="search" class="form-control mb-3" id="districtSearch" value="' + escapeHtml(state.search) + '" placeholder="' + escapeHtml(getText('searchLocPlaceholder', 'Search a district…')) + '">' +
+  '<div class="list-group district-scroll" id="districtListGroup">' + renderDistrictListHtml(filtered) + '</div>' +
+  '</div></div></div></div>' +
+
+  '<div class="card shadow-sm"><div class="card-body">' +
+  '<div class="d-flex justify-content-between align-items-center mb-3">' +
+  '<div><h3 class="h6 fw-bold mb-1">' + escapeHtml(getDistrictLabel(d)) + '</h3>' +
+  '<p class="text-body-secondary small mb-0">' + escapeHtml(getRegionLabel(d)) + ' · ' + getText('selectedLocLabel', 'selected location') + '</p></div>' +
+  '<span class="badge bg-body-tertiary border text-body">' + getText('profileTag', 'SAMPLE LOCATION PROFILE') + '</span>' +
+  '</div>' +
+  '<div class="row g-2 mb-3">' +
+  '<div class="col-6 col-md-3"><div class="p-2 rounded bg-body-tertiary border"><small class="text-body-secondary d-block">' + getText('illRegime', 'Illustrative regime') + '</small><strong>' + escapeHtml(translateRegime(d.regime)) + '</strong></div></div>' +
+  '<div class="col-6 col-md-3"><div class="p-2 rounded bg-body-tertiary border"><small class="text-body-secondary d-block">' + getText('sample24', '24-hour sample') + '</small><strong>' + d.rain24 + ' ' + escapeHtml(unitMM()) + '</strong></div></div>' +
+  '<div class="col-6 col-md-3"><div class="p-2 rounded bg-body-tertiary border"><small class="text-body-secondary d-block">' + getText('sample7', '7-day sample') + '</small><strong>' + d.rain7 + ' ' + escapeHtml(unitMM()) + '</strong></div></div>' +
+  '<div class="col-6 col-md-3"><div class="p-2 rounded bg-body-tertiary border"><small class="text-body-secondary d-block">' + getText('sampleConf', 'Sample confidence') + '</small><strong>' + d.confidence + '%</strong></div></div>' +
+  '</div>' +
+  '<div class="d-flex flex-wrap align-items-center gap-2 mb-2">' +
+  buildRainBadge(d.rain24) + buildRiskBadge(d.risk) +
+  '<span class="small text-body-secondary">' + getText('trendLabel', 'Trend:') + ' ' + escapeHtml(translateTrend(d.trend)) + '</span>' +
+  '</div>' +
+  '<p class="small text-body-secondary mb-0">' + escapeHtml(getTakeawayText(d)) + '</p>' +
+  '</div></div>';
+}
+
+// --- Page 5: Disaster Watch ---
+function getLocalizedAlert(alertObj) {
+  const dict = getLangDict();
+  const tr = (dict && dict.alerts && dict.alerts[alertObj.id]) ? dict.alerts[alertObj.id] : null;
+  return {
+    title: tr ? tr.title : alertObj.title,
+    summary: tr ? tr.summary : alertObj.summary,
+    trigger: tr ? tr.trigger : alertObj.trigger,
+    timeline: tr ? tr.timeline : alertObj.timeline,
+    monitor: tr ? tr.monitor : alertObj.monitor
+  };
+}
+
+function renderDisasterPage() {
+  const q = state.search.trim().toLowerCase();
+  const filteredAlerts = [];
+
+  for (let i = 0; i < ALERTS.length; i++) {
+    const item = ALERTS[i];
+    const loc = findDistrictById(item.district);
+    const riskOk = (state.risk === 'All') || (item.level === state.risk);
+    const searchOk = !q || loc.name.toLowerCase().indexOf(q) !== -1 || (loc.nameTa || '').toLowerCase().indexOf(q) !== -1;
+    if (riskOk && searchOk) filteredAlerts.push(item);
+  }
+
+  let selectedAlert = filteredAlerts[0] || ALERTS[0];
+  for (let s = 0; s < filteredAlerts.length; s++) {
+    if (filteredAlerts[s].id === state.alert) { selectedAlert = filteredAlerts[s]; break; }
+  }
+
+  const levels = ['All', 'Monitor', 'Elevated', 'High attention'];
+  let riskOptionsHtml = '';
+  for (let l = 0; l < levels.length; l++) {
+    const lvl = levels[l];
+    const sel = state.risk === lvl ? ' selected' : '';
+    riskOptionsHtml += '<option value="' + lvl + '"' + sel + '>' + escapeHtml(translateRisk(lvl)) + '</option>';
+  }
+
+  let cardsHtml = '<div class="row g-3 mb-3">';
+  if (filteredAlerts.length === 0) {
+    cardsHtml += '<div class="col-12"><div class="alert alert-secondary small">' + getText('noAlertMatch', 'No sample items match these filters.') + '</div></div>';
+  } else {
+    for (let c = 0; c < filteredAlerts.length; c++) {
+      const a = filteredAlerts[c];
+      const aLoc = findDistrictById(a.district);
+      const trAlert = getLocalizedAlert(a);
+      const borderCls = selectedAlert.id === a.id ? 'border-primary border-2 bg-primary-subtle' : '';
+      cardsHtml += '<div class="col-md-4">' +
+        '<button type="button" class="card shadow-sm h-100 w-100 text-start p-3 ' + borderCls + '" data-alert="' + a.id + '">' +
+        '<div class="mb-2">' + buildRiskBadge(a.level) + '</div>' +
+        '<h3 class="h6 fw-bold mb-1">' + escapeHtml(trAlert.title) + '</h3>' +
+        '<p class="small text-body-secondary mb-2">' + escapeHtml(trAlert.summary) + '</p>' +
+        '<small class="text-body-secondary">' + escapeHtml(getDistrictLabel(aLoc)) + ' · ' + a.confidence + '% ' + getText('sampleConf', 'sample confidence') + '</small>' +
+        '</button></div>';
+    }
+  }
+  cardsHtml += '</div>';
+
+  let detailHtml = '';
+  if (filteredAlerts.length > 0) {
+    const selLoc = findDistrictById(selectedAlert.district);
+    const selTr = getLocalizedAlert(selectedAlert);
+    const dayWord = getText('dayWord', 'Day');
+
+    let timelineHtml = '<ul class="list-group list-group-flush mb-0">';
+    for (let t = 0; t < selTr.timeline.length; t++) {
+      timelineHtml += '<li class="list-group-item px-0 bg-transparent small">' +
+        '<strong class="text-primary me-2">' + escapeHtml(dayWord + ' ' + t) + '</strong>' +
+        escapeHtml(selTr.timeline[t]) + '</li>';
+    }
+    timelineHtml += '</ul>';
+
+    let monitorHtml = '';
+    for (let m = 0; m < selTr.monitor.length; m++) {
+      const cid = 'chk_' + selectedAlert.id + '_' + m;
+      monitorHtml += '<div class="form-check mb-2">' +
+        '<input class="form-check-input" type="checkbox" id="' + cid + '">' +
+        '<label class="form-check-label small" for="' + cid + '">' + escapeHtml(selTr.monitor[m]) + '</label>' +
+        '</div>';
+    }
+
+    detailHtml = '<div class="row g-3">' +
+      '<div class="col-md-6"><div class="card shadow-sm h-100"><div class="card-body">' +
+      '<h3 class="h6 fw-bold mb-1">' + escapeHtml(selTr.title) + '</h3>' +
+      '<p class="text-body-secondary small mb-2">' + escapeHtml(getDistrictLabel(selLoc)) + ' · ' + getText('selectedSampleItem', 'selected sample item') + '</p>' +
+      '<span class="badge bg-body-tertiary border text-body mb-2">' + getText('triggerTag', 'TRIGGER') + '</span>' +
+      '<p class="small text-body-secondary">' + escapeHtml(selTr.trigger) + '</p>' +
+      '<div class="row g-2 mb-3">' +
+      '<div class="col-6"><div class="p-2 rounded bg-body-tertiary border"><small class="text-body-secondary d-block">' + getText('sampleConf', 'Sample confidence') + '</small><strong>' + selectedAlert.confidence + '%</strong></div></div>' +
+      '<div class="col-6"><div class="p-2 rounded bg-body-tertiary border"><small class="text-body-secondary d-block">' + getText('monLevel', 'Monitoring level') + '</small><strong>' + escapeHtml(translateRisk(selectedAlert.level)) + '</strong></div></div>' +
+      '</div>' +
+      '<h4 class="h6 fw-bold mb-2">' + getText('illTimeline', 'Illustrative timeline') + '</h4>' +
+      timelineHtml +
+      '</div></div></div>' +
+      '<div class="col-md-6"><div class="card shadow-sm h-100"><div class="card-body">' +
+      '<h3 class="h6 fw-bold mb-1">' + getText('whatToMonitor', 'What to monitor') + '</h3>' +
+      '<p class="text-body-secondary small mb-3">' + getText('whatToMonitorSub', 'A planning checklist, not emergency instructions') + '</p>' +
+      monitorHtml +
+      '<div class="alert alert-info small mt-3 mb-0">' + getText('disInsight', 'Always follow official warnings and instructions from relevant authorities. This screen is only a demonstration of how monitoring information could be organised.') + '</div>' +
+      '</div></div></div></div>';
+  }
+
+  return buildPageIntro(
+    getText('disTitle', 'Disaster watch'),
+    getText('disDesc', 'A prototype view for exploring district monitoring signals and rainfall triggers. It is not an emergency warning system.')
+  ) +
+  '<div class="alert alert-warning small">' + getText('disNotice', '<b>Prototype only — not an official warning service.</b> All risk levels, rainfall triggers and timelines below are fabricated sample data. For real-time alerts, use official IMD and district administration channels.') + '</div>' +
+  '<div class="d-flex flex-wrap align-items-center gap-2 mb-3">' +
+  '<label class="small fw-bold mb-0" for="riskFilter">' + getText('riskLevelLabel', 'Risk level') + '</label>' +
+  '<select class="form-select form-select-sm w-auto" id="riskFilter">' + riskOptionsHtml + '</select>' +
+  '<input type="search" class="form-control form-control-sm" style="max-width:220px" id="alertSearch" value="' + escapeHtml(state.search) + '" placeholder="' + escapeHtml(getText('filterPlace', 'Filter by location…')) + '">' +
+  '</div>' +
+  cardsHtml + detailHtml;
+}
+
+// --- Page 6: Scorecard ---
+function buildScoreChartSvg(mode) {
+  const isRaw = mode === 'raw';
+  const vals = isRaw ? [36, 50, 44, 67, 58, 72, 64] : [31, 43, 38, 55, 48, 60, 54];
+  const obs = [30, 42, 35, 53, 46, 59, 52];
+  const W = 640;
+  const H = 225;
+  const getX = function (i) { return 25 + i * 97; };
+  const getY = function (v) { return 188 - v * 2.3; };
+
+  let obsPoints = '';
+  let valPoints = '';
+  let dotsHtml = '';
+  let labelsHtml = '';
+  const shortDay = getText('dayShort', 'D');
+  const lineColor = isRaw ? '#e29a1f' : '#0b4f8a';
+
+  for (let i = 0; i < 7; i++) {
+    const px = getX(i);
+    const pyObs = getY(obs[i]);
+    const pyVal = getY(vals[i]);
+    obsPoints += px + ',' + pyObs + ' ';
+    valPoints += px + ',' + pyVal + ' ';
+    dotsHtml += '<circle cx="' + px + '" cy="' + pyVal + '" r="4" fill="' + lineColor + '" />';
+    labelsHtml += '<text x="' + px + '" y="212" text-anchor="middle" fill="#8195a5" font-size="10">' + escapeHtml(shortDay + (i + 1)) + '</text>';
+  }
+
+  let gridLines = '';
+  const guides = [30, 50, 70];
+  for (let g = 0; g < guides.length; g++) {
+    gridLines += '<line x1="20" x2="625" y1="' + getY(guides[g]) + '" y2="' + getY(guides[g]) + '" stroke="#dce7f0" stroke-width="1" />';
+  }
+
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-100" role="img" aria-label="' + escapeHtml(getText('rainComp', 'Illustrative comparison chart')) + '">' +
+    gridLines +
+    '<polyline points="' + obsPoints.trim() + '" fill="none" stroke="#479f76" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />' +
+    '<polyline points="' + valPoints.trim() + '" fill="none" stroke="' + lineColor + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />' +
+    dotsHtml + labelsHtml +
+    '<text x="22" y="15" fill="#8195a5" font-size="9">' + escapeHtml(getText('chartAxis', 'ILLUSTRATIVE RAINFALL INDEX')) + '</text>' +
+    '</svg>';
+}
+
+function renderScorecardPage() {
+  const isRaw = state.scoreMode === 'raw';
+  const unitDay = getText('unitDay', 'day');
+  const defs = getText('metricDefs', [
+    ['MAE', 'Average size of the forecast error.', 'Lower is better'],
+    ['RMSE', 'Penalises larger errors more strongly.', 'Lower is better'],
+    ['Probability skill', 'How useful the rain-probability estimate is.', 'Higher is better'],
+    ['Calibration', 'Whether stated probabilities match outcomes.', 'Closer to 1']
+  ]);
+  const headers = getText('tableHeaders', ['Regime', 'MAE (mm)', 'RMSE (mm)', 'Probability skill', 'Calibration']);
+  const rows = [
+    ['Active monsoon', '13.8', '20.4', '0.59', '0.86'],
+    ['Break monsoon', '8.2', '12.5', '0.55', '0.82'],
+    ['Low / depression', '22.1', '31.6', '0.48', '0.75'],
+    ['Coastal / hill', '16.4', '23.2', '0.61', '0.84'],
+    ['Western disturbance', '12.9', '19.1', '0.52', '0.79']
+  ];
+
+  let defsHtml = '<div class="list-group list-group-flush">';
+  for (let i = 0; i < defs.length; i++) {
+    defsHtml += '<div class="list-group-item px-0 bg-transparent d-flex justify-content-between align-items-center">' +
+      '<div><strong class="small">' + defs[i][0] + '</strong>' +
+      '<div class="text-body-secondary" style="font-size:12px">' + defs[i][1] + '</div></div>' +
+      '<span class="badge bg-body-tertiary border text-body">' + defs[i][2] + '</span>' +
+      '</div>';
+  }
+  defsHtml += '</div>';
+
+  let thHtml = '';
+  for (let h = 0; h < headers.length; h++) {
+    thHtml += '<th>' + headers[h] + '</th>';
+  }
+  let tbHtml = '';
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    tbHtml += '<tr><td class="fw-bold">' + escapeHtml(translateRegime(row[0])) + '</td>' +
+      '<td>' + row[1] + '</td><td>' + row[2] + '</td><td>' + row[3] + '</td><td>' + row[4] + '</td></tr>';
+  }
+
+  return buildPageIntro(
+    getText('scoreTitle', 'Model scorecard'),
+    getText('scoreDesc', 'A transparent example of how raw forecasts and regime-aware adjustments could be compared. These numbers are illustrative only.'),
+    getText('scoreTag', 'EXAMPLE METRICS · NOT VALIDATED')
+  ) +
+  '<div class="alert alert-warning small">' + getText('scoreNotice', '<b>Example evaluation metrics — not validated results.</b> No actual forecast archive, observation dataset or verification run is connected to this prototype.') + '</div>' +
+  '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">' +
+  '<ul class="nav nav-pills gap-1">' +
+  '<li class="nav-item"><button type="button" class="nav-link py-1 px-3 small' + (isRaw ? ' active' : '') + '" data-score="raw">' + getText('rawForecast', 'Raw forecast') + '</button></li>' +
+  '<li class="nav-item"><button type="button" class="nav-link py-1 px-3 small' + (!isRaw ? ' active' : '') + '" data-score="adjusted">' + getText('adjDemo', 'Regime-adjusted demo') + '</button></li>' +
+  '</ul>' +
+  '<span class="badge bg-body-tertiary border text-body">' + getText('selectedView', 'Selected view:') + ' ' + (isRaw ? getText('rawForecast', 'Raw forecast') : getText('adjDemo', 'Regime-adjusted demo')) + '</span>' +
+  '</div>' +
+
+  '<div class="row g-3 mb-3">' +
+  '<div class="col-6 col-lg-3"><div class="card h-100 shadow-sm"><div class="card-body"><small class="text-body-secondary">MAE · ' + escapeHtml(unitMM()) + '/' + escapeHtml(unitDay) + '</small><div class="h4 fw-bold my-1">' + (isRaw ? '18.6' : '14.2') + '</div><small class="text-body-secondary">' + (isRaw ? getText('maeSubRaw', 'Example baseline') : getText('maeSubAdj', 'Example adjusted value')) + '</small></div></div></div>' +
+  '<div class="col-6 col-lg-3"><div class="card h-100 shadow-sm"><div class="card-body"><small class="text-body-secondary">RMSE · ' + escapeHtml(unitMM()) + '/' + escapeHtml(unitDay) + '</small><div class="h4 fw-bold my-1">' + (isRaw ? '27.4' : '21.8') + '</div><small class="text-body-secondary">' + getText('rmseSub', 'Illustrative error scale') + '</small></div></div></div>' +
+  '<div class="col-6 col-lg-3"><div class="card h-100 shadow-sm"><div class="card-body"><small class="text-body-secondary">' + getText('probSkill', 'Probability skill') + '</small><div class="h4 fw-bold my-1">' + (isRaw ? '0.42' : '0.57') + '</div><small class="text-body-secondary">' + getText('probSub', 'Higher can be better') + '</small></div></div></div>' +
+  '<div class="col-6 col-lg-3"><div class="card h-100 shadow-sm"><div class="card-body"><small class="text-body-secondary">' + getText('calibration', 'Calibration') + '</small><div class="h4 fw-bold my-1">' + (isRaw ? '0.71' : '0.83') + '</div><small class="text-body-secondary">' + getText('calSub', 'Illustrative reliability') + '</small></div></div></div>' +
+  '</div>' +
+
+  '<div class="row g-3 mb-3">' +
+  '<div class="col-lg-7"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('rainComp', 'Rainfall comparison') + '</h3>' +
+  '<p class="text-body-secondary small mb-2">' + getText('rainCompSub', 'Illustrative seven-day comparison · not observed weather') + '</p>' +
+  buildScoreChartSvg(state.scoreMode) +
+  '<div class="d-flex gap-3 small text-body-secondary mt-2">' +
+  '<span><span class="d-inline-block rounded-pill me-1" style="width:14px;height:4px;background:#479f76;vertical-align:middle"></span>' + getText('sampleRef', 'Sample reference') + '</span>' +
+  '<span><span class="d-inline-block rounded-pill me-1" style="width:14px;height:4px;background:' + (isRaw ? '#e29a1f' : '#0b4f8a') + ';vertical-align:middle"></span>' + (isRaw ? getText('rawForecast', 'Raw forecast') : getText('adjDemo', 'Regime-adjusted demo')) + '</span>' +
+  '</div></div></div></div>' +
+  '<div class="col-lg-5"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('howToRead', 'How to read the metrics') + '</h3>' +
+  '<p class="text-body-secondary small mb-2">' + getText('howToReadSub', 'Metric definitions in plain language') + '</p>' +
+  defsHtml +
+  '</div></div></div></div>' +
+
+  '<div class="card shadow-sm"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('regimeTableTitle', 'Regime-wise example table') + '</h3>' +
+  '<p class="text-body-secondary small mb-3">' + getText('regimeTableSub', 'Illustrative values only · no verification dataset attached') + '</p>' +
+  '<div class="table-responsive"><table class="table table-hover align-middle mb-0">' +
+  '<thead class="small text-body-secondary"><tr>' + thHtml + '</tr></thead><tbody>' + tbHtml + '</tbody></table></div>' +
+  '</div></div>';
+}
+
+// --- Page 7: About ---
+function renderAboutPage() {
+  const roles = getText('roles', [
+    ['&#127793;', 'Farmers', 'Plan field activities with more context.', 'farmer'],
+    ['&#9873;', 'District teams', 'Organise monitoring information.', 'disaster'],
+    ['&#9636;', 'Forecasters', 'Compare model behaviour by regime.', 'scorecard'],
+    ['&#8982;', 'Planners', 'Explore India states and districts.', 'districts']
+  ]);
+  const steps = getText('aboutSteps', [
+    ['01', 'Read the weather pattern', 'Group conditions into regimes such as active monsoon, break or low-pressure influence.'],
+    ['02', 'Interpret local rainfall', 'View rainfall amount, probability and regime together across Indian states and districts.'],
+    ['03', 'Communicate useful context', 'Present the information in language suited to different planning needs.']
+  ]);
+  const team = getText('teamNames', ['Jaidev E', 'Jaswant M P', 'Jeevan D']);
+
+  let rolesHtml = '<div class="row g-2">';
+  for (let r = 0; r < roles.length; r++) {
+    rolesHtml += '<div class="col-sm-6"><div class="p-2 border rounded-3 bg-body-tertiary d-flex align-items-start gap-2">' +
+      '<span class="fs-5">' + roles[r][0] + '</span>' +
+      '<div><strong class="d-block small">' + roles[r][1] + '</strong><small class="text-body-secondary">' + roles[r][2] + '</small></div>' +
+      '</div></div>';
+  }
+  rolesHtml += '</div>';
+
+  let stepsHtml = '';
+  for (let s = 0; s < steps.length; s++) {
+    stepsHtml += '<div class="p-2 border rounded-3 mb-2 d-flex align-items-start gap-2">' +
+      '<span class="badge text-bg-primary">' + steps[s][0] + '</span>' +
+      '<div><strong class="d-block small">' + steps[s][1] + '</strong><small class="text-body-secondary">' + steps[s][2] + '</small></div>' +
+      '</div>';
+  }
+
+  let catsHtml = '<div class="row g-2">';
+  for (let c = 0; c < RAIN_CLASSES.length; c++) {
+    const rc = RAIN_CLASSES[c];
+    catsHtml += '<div class="col-6 col-md-4 col-lg-2"><div class="p-2 border rounded-3 h-100">' +
+      '<span class="d-inline-block rounded-1 me-1" style="width:10px;height:10px;background-color:' + rc.color + '"></span>' +
+      '<strong class="small">' + escapeHtml(getRainLabel(rc)) + '</strong>' +
+      '<div class="text-body-secondary small mt-1">' + escapeHtml(getRainRange(rc)) + '</div>' +
+      '</div></div>';
+  }
+  catsHtml += '</div>';
+
+  let teamHtml = '<div class="row g-2">';
+  for (let m = 0; m < team.length; m++) {
+    teamHtml += '<div class="col-sm-4"><div class="p-2 border rounded-3 bg-body-tertiary">' +
+      '<small class="text-body-secondary d-block" style="font-size:10px">' + getText('teamMember', 'TEAM MEMBER') + '</small>' +
+      '<strong class="small">' + team[m] + '</strong>' +
+      '</div></div>';
+  }
+  teamHtml += '</div>';
+
+  return buildPageIntro(
+    getText('aboutTitle', 'About Rainova'),
+    getText('aboutDesc', 'A student prototype exploring how weather regimes can add context to rainfall forecasts.')
+  ) +
+  '<div class="row g-3 mb-3">' +
+  '<div class="col-lg-7"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-2">' + getText('whyProject', 'Why Rainova?') + '</h3>' +
+  '<p class="small text-body-secondary">' + getText('whyP1', 'Rainfall forecasts are often communicated as a number or probability. But rainfall patterns behave differently during an active monsoon spell, a break period, a low-pressure system or a coastal and hill-influenced setup.') + '</p>' +
+  '<p class="small text-body-secondary">' + getText('whyP2', 'Rainova (Monsoon Regime Forecast) explores a regime-aware post-processing concept: first identify the broad weather pattern, then use that context to interpret and refine local rainfall guidance.') + '</p>' +
+  '<h4 class="h6 fw-bold mt-3 mb-2">' + getText('whoBenefit', 'Who could benefit?') + '</h4>' +
+  rolesHtml +
+  '</div></div></div>' +
+  '<div class="col-lg-5"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('howWorks', 'How the concept works') + '</h3>' +
+  '<p class="text-body-secondary small mb-3">' + getText('howWorksSub', 'A simplified view of the idea') + '</p>' +
+  stepsHtml +
+  '</div></div></div></div>' +
+
+  '<div class="card shadow-sm mb-3"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('dailyCats', 'Daily rainfall categories') + '</h3>' +
+  '<p class="text-body-secondary small mb-3">' + getText('dailyCatsSub', 'Classification thresholds used in this prototype') + '</p>' +
+  catsHtml +
+  '</div></div>' +
+
+  '<div class="row g-3">' +
+  '<div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('impLimits', 'Important limitations') + '</h3>' +
+  '<p class="text-body-secondary small mb-2">' + getText('impLimitsSub', 'Please read before interpreting any screen') + '</p>' +
+  '<div class="alert alert-warning small mb-0">' + getText('impLimitsBody', '<b>Demo only · Not an operational forecast.</b><br>All dates, rainfall values, districts, risk levels, confidence scores and model metrics in this project are illustrative sample data. Always consult official IMD bulletins, district administration and relevant agricultural experts.') + '</div>' +
+  '</div></div></div>' +
+  '<div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<h3 class="h6 fw-bold mb-1">' + getText('sihCardTitle', 'Rainova · SIH 2026 · Project SIH26080') + '</h3>' +
+  '<p class="text-body-secondary small mb-2">' + getText('sihCardSub', 'Monsoon Regime Forecast') + '</p>' +
+  '<p class="small text-body-secondary fst-italic">' + getText('sihQuote', '“Smarter rain forecasts, one weather pattern at a time.”') + '</p>' +
+  teamHtml +
+  '</div></div></div></div>';
+}
+
+// --- Router ---
+function renderApp() {
+  renderShell();
+  let pageHtml = '';
+  if (state.page === 'calendar') pageHtml = renderCalendarPage();
+  else if (state.page === 'farmer') pageHtml = renderFarmerPage();
+  else if (state.page === 'districts') pageHtml = renderLocationsPage();
+  else if (state.page === 'disaster') pageHtml = renderDisasterPage();
+  else if (state.page === 'scorecard') pageHtml = renderScorecardPage();
+  else if (state.page === 'about') pageHtml = renderAboutPage();
+  else pageHtml = renderOverviewPage();
+
+  const mainEl = document.getElementById('mainContent');
+  mainEl.innerHTML = pageHtml;
+  mainEl.focus({ preventScroll: true });
+  document.getElementById('sidebar').classList.toggle('open', state.menuOpen);
+}
+
+function navigateTo(pageKey) {
+  const validPages = ['overview', 'calendar', 'farmer', 'districts', 'disaster', 'scorecard', 'about'];
+  if (validPages.indexOf(pageKey) === -1) return;
+  state.page = pageKey;
+  state.menuOpen = false;
+  renderApp();
+  window.scrollTo(0, 0);
+}
+
+// --- Selection Handlers ---
+function selectCountry() {
+  state.country = 'india';
+  state.search = '';
+  state.stateId = 'tamil_nadu';
+  const dists = getDistrictList(getCurrentState());
+  const defaultDist = findDistrictById('coimbatore') || dists[0];
+  state.district = defaultDist.id;
+  state.districtFocus = defaultDist.id;
+  renderApp();
+  showToast(getText('toastLocChanged', 'Location changed to') + ' ' + getDistrictLabel(defaultDist));
+}
+
+function selectState(stateId) {
+  state.stateId = stateId;
+  state.search = '';
+  const st = getCurrentState();
+  const dists = getDistrictList(st);
+  const first = dists[0];
+  state.district = first.id;
+  state.districtFocus = first.id;
+  renderApp();
+  showToast(getText('toastLocChanged', 'Selected') + ' ' + getStateLabel(st) + ' · ' + getDistrictLabel(first));
+}
+
+function selectDistrict(distId) {
+  state.district = distId;
+  state.districtFocus = distId;
+  renderApp();
+  showToast(getText('toastLocChanged', 'Location changed to') + ' ' + getDistrictLabel(getCurrentDistrict()));
+}
+
+// --- Share URL Helpers ---
+function buildShareUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.set('page', state.page);
+  url.searchParams.set('state', state.stateId);
+  url.searchParams.set('district', state.district);
+  url.searchParams.set('lang', state.lang);
+  return url.toString();
+}
+
+function applyShareParams() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const p = params.get('page');
+    const st = params.get('state');
+    const d = params.get('district');
+    const lg = params.get('lang');
+    const validPages = ['overview', 'calendar', 'farmer', 'districts', 'disaster', 'scorecard', 'about'];
+
+    if (lg && LANGS.indexOf(lg) !== -1) state.lang = lg;
+    if (p && validPages.indexOf(p) !== -1) state.page = p;
+
+    if (st) {
+      for (let i = 0; i < INDIA_STATES.length; i++) {
+        if (INDIA_STATES[i].id === st) {
+          state.stateId = st;
+          const dists = getDistrictList(INDIA_STATES[i]);
+          let chosen = dists[0];
+          for (let j = 0; j < dists.length; j++) {
+            if (dists[j].id === d) { chosen = dists[j]; break; }
+          }
+          if (chosen) {
+            state.district = chosen.id;
+            state.districtFocus = chosen.id;
+          }
+          break;
+        }
+      }
+    }
+  } catch (e) {}
+}
+
+// --- Login Validation Helpers ---
 function calcAgeFromDob(dobStr) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dobStr || '').trim());
-  if (!match) return '';
-  const y = Number(match[1]);
-  const mo = Number(match[2]);
-  const d = Number(match[3]);
-  if (y < 1900) return '';
+  const parts = String(dobStr || '').trim().split('-');
+  if (parts.length !== 3) return '';
+  const y = Number(parts[0]);
+  const mo = Number(parts[1]);
+  const d = Number(parts[2]);
+  if (!y || !mo || !d || y < 1900) return '';
+
   const dob = new Date(y, mo - 1, d);
   if (dob.getFullYear() !== y || dob.getMonth() !== mo - 1 || dob.getDate() !== d) return '';
+
   const now = new Date();
   if (dob > now) return '';
+
   let age = now.getFullYear() - y;
-  const mDiff = (now.getMonth() + 1) - mo;
-  if (mDiff < 0 || (mDiff === 0 && now.getDate() < d)) age--;
-  return age >= 0 && age <= 120 ? String(age) : '';
+  const monthDiff = (now.getMonth() + 1) - mo;
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < d)) age--;
+
+  if (age >= 0 && age <= 120) return String(age);
+  return '';
 }
 
-function setFieldInvalid(el, invalid) {
-  if (!el) return;
-  el.classList.toggle('is-invalid', Boolean(invalid));
-  if (invalid) el.setAttribute('aria-invalid', 'true');
-  else el.removeAttribute('aria-invalid');
-}
-
-function validateName(raw) {
+function validateUserName(raw) {
   const clean = String(raw || '').trim().replace(/\s+/g, ' ');
-  if (clean.length < 2 || clean.length > 60) return { ok: false, clean };
-  const nameRe = /^[\p{L}\p{M}]+(?:[ .'-][\p{L}\p{M}]+)*$/u;
-  if (!nameRe.test(clean)) return { ok: false, clean };
-  const compact = clean.replace(/[ .'-]/g, '').toLowerCase();
-  if (compact.length < 2 || /^(.)\1+$/.test(compact)) return { ok: false, clean };
-  return { ok: true, clean };
+  if (clean.length < 2 || clean.length > 60) return { ok: false, clean: clean };
+  // Disallow numbers and special symbols while allowing English and Indian script letters
+  if (/[0-9!@#$%^&*()_+=[\]{};:"\\|<>/?~`]/.test(clean)) return { ok: false, clean: clean };
+  return { ok: true, clean: clean };
 }
 
-function validatePhone(raw) {
+function validateUserPhone(raw) {
   const str = String(raw || '').trim();
   if (!/^[+\d\s()-]+$/.test(str)) return { ok: false, normalized: '' };
   let digits = str.replace(/\D/g, '');
-  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
-  else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  if (digits.length === 12 && digits.indexOf('91') === 0) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.indexOf('0') === 0) digits = digits.slice(1);
   if (!/^[6-9]\d{9}$/.test(digits)) return { ok: false, normalized: digits };
   if (/^(\d)\1{9}$/.test(digits) || digits === '1234567890' || digits === '9876543210') {
     return { ok: false, normalized: digits };
   }
-  return { ok: true, normalized: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` };
+  return { ok: true, normalized: '+91 ' + digits.slice(0, 5) + ' ' + digits.slice(5) };
+}
+
+function showLoginError(message) {
+  const errEl = document.getElementById('loginError');
+  if (!errEl) return;
+  if (!message) {
+    errEl.hidden = true;
+    errEl.classList.add('d-none');
+    errEl.textContent = '';
+  } else {
+    errEl.textContent = message;
+    errEl.hidden = false;
+    errEl.classList.remove('d-none');
+  }
+}
+
+function setFieldInvalid(el, invalid) {
+  if (!el) return;
+  if (invalid) el.classList.add('is-invalid');
+  else el.classList.remove('is-invalid');
 }
 
 function syncAgeFromDob() {
-  const dobEl = $('#loginDob');
-  const ageEl = $('#loginAge');
+  const dobEl = document.getElementById('loginDob');
+  const ageEl = document.getElementById('loginAge');
   if (!dobEl || !ageEl) return;
   const computed = calcAgeFromDob(dobEl.value);
   ageEl.value = computed;
+
   if (dobEl.value && computed === '') {
     setFieldInvalid(dobEl, true);
     setFieldInvalid(ageEl, true);
-    showLoginError(T('loginErrorDob', 'Please enter a valid past date of birth.'));
+    showLoginError(getText('loginErrorDob', 'Please enter a valid past date of birth.'));
   } else if (computed !== '' && Number(computed) < 12) {
     setFieldInvalid(dobEl, true);
     setFieldInvalid(ageEl, true);
-    showLoginError(T('loginErrorAge12', 'You must be at least 12 years old to sign in.'));
+    showLoginError(getText('loginErrorAge12', 'You must be at least 12 years old to sign in.'));
   } else {
     setFieldInvalid(dobEl, false);
     setFieldInvalid(ageEl, false);
@@ -1996,69 +1736,63 @@ function syncAgeFromDob() {
 
 function renderLoginPage() {
   document.documentElement.lang = state.lang;
-  document.title = T('pageTitleDoc', 'Rainova');
+  document.title = getText('pageTitleDoc', 'Rainova');
   applyTheme(state.theme);
 
-  const lLang = $('#loginLangSelect');
+  const lLang = document.getElementById('loginLangSelect');
   if (lLang) lLang.value = state.lang;
 
-  $('#loginBrandTitle').textContent = T('brandTitle', 'RAINOVA');
-  $('#loginBrandSub').textContent = T('brandSub', 'MONSOON REGIME FORECAST');
-  $('#loginKicker').textContent = T('loginKicker', 'WEATHER INTELLIGENCE');
-  $('#loginTitle').textContent = T('loginTitle', 'Welcome to Rainova');
-  $('#loginSub').textContent = T('loginSub', 'Enter your details and sign in with your phone number to access the monsoon forecast workspace.');
-  $('#loginNameLabel').textContent = T('loginNameLabel', 'Full Name');
-  $('#loginName').placeholder = T('loginNamePh', 'Enter your name');
-  $('#loginDobLabel').textContent = T('loginDobLabel', 'Date of Birth');
-  const dobInput = $('#loginDob');
+  document.getElementById('loginBrandTitle').textContent = getText('brandTitle', 'RAINOVA');
+  document.getElementById('loginBrandSub').textContent = getText('brandSub', 'MONSOON REGIME FORECAST');
+  document.getElementById('loginKicker').textContent = getText('loginKicker', 'WEATHER INTELLIGENCE');
+  document.getElementById('loginTitle').textContent = getText('loginTitle', 'Welcome to Rainova');
+  document.getElementById('loginSub').textContent = getText('loginSub', 'Enter your details and sign in with your phone number to access the monsoon forecast workspace.');
+  document.getElementById('loginNameLabel').textContent = getText('loginNameLabel', 'Full Name');
+  document.getElementById('loginName').placeholder = getText('loginNamePh', 'Enter your name');
+  document.getElementById('loginDobLabel').textContent = getText('loginDobLabel', 'Date of Birth');
+
+  const dobInput = document.getElementById('loginDob');
   if (dobInput) dobInput.max = new Date().toISOString().split('T')[0];
-  $('#loginAgeLabel').textContent = T('loginAgeLabel', 'Age');
-  $('#loginAge').placeholder = T('loginAgePh', 'Age');
-  $('#loginPhoneLabel').textContent = T('loginPhoneLabel', 'Phone Number');
-  $('#loginPhone').placeholder = T('loginPhonePh', '+91 98765 43210');
-  $('#loginPhoneBtn').textContent = T('loginPhoneBtn', 'Continue with Phone Number →');
+
+  document.getElementById('loginAgeLabel').textContent = getText('loginAgeLabel', 'Age');
+  document.getElementById('loginAge').placeholder = getText('loginAgePh', 'Age');
+  document.getElementById('loginPhoneLabel').textContent = getText('loginPhoneLabel', 'Phone Number');
+  document.getElementById('loginPhone').placeholder = getText('loginPhonePh', '+91 98765 43210');
+  document.getElementById('loginPhoneBtn').textContent = getText('loginPhoneBtn', 'Continue with Phone Number →');
 }
 
 function showApp() {
-  const gate = $('#loginGate');
-  const shell = $('#appShell');
-  if (gate) gate.hidden = true;
-  if (shell) shell.hidden = false;
-  render();
+  const gate = document.getElementById('loginGate');
+  const shell = document.getElementById('appShell');
+  gate.hidden = true;
+  gate.classList.add('d-none');
+  shell.hidden = false;
+  shell.classList.remove('d-none');
+  renderApp();
 }
 
 function showLogin() {
-  const gate = $('#loginGate');
-  const shell = $('#appShell');
-  if (shell) shell.hidden = true;
-  if (gate) gate.hidden = false;
+  const gate = document.getElementById('loginGate');
+  const shell = document.getElementById('appShell');
+  shell.hidden = true;
+  shell.classList.add('d-none');
+  gate.hidden = false;
+  gate.classList.remove('d-none');
   renderLoginPage();
 }
 
-function showLoginError(msg) {
-  const errEl = $('#loginError');
-  if (!errEl) return;
-  if (!msg) {
-    errEl.hidden = true;
-    errEl.textContent = '';
-  } else {
-    errEl.textContent = msg;
-    errEl.hidden = false;
-  }
-}
+function submitLogin() {
+  const nameEl = document.getElementById('loginName');
+  const dobEl = document.getElementById('loginDob');
+  const ageEl = document.getElementById('loginAge');
+  const phoneEl = document.getElementById('loginPhone');
 
-function completeLogin(method) {
-  const nameEl = $('#loginName');
-  const dobEl = $('#loginDob');
-  const ageEl = $('#loginAge');
-  const phoneEl = $('#loginPhone');
-
-  const nameCheck = validateName(nameEl?.value);
-  const dob = (dobEl?.value || '').trim();
+  const nameCheck = validateUserName(nameEl.value);
+  const dob = dobEl.value.trim();
   const computedAge = calcAgeFromDob(dob);
-  if (ageEl) ageEl.value = computedAge;
-  const ageVal = Number(computedAge || '');
-  const phoneCheck = validatePhone(phoneEl?.value);
+  ageEl.value = computedAge;
+  const ageNum = Number(computedAge);
+  const phoneCheck = validateUserPhone(phoneEl.value);
 
   setFieldInvalid(nameEl, false);
   setFieldInvalid(dobEl, false);
@@ -2067,129 +1801,162 @@ function completeLogin(method) {
 
   if (!nameCheck.ok) {
     setFieldInvalid(nameEl, true);
-    nameEl?.focus();
-    showLoginError(T('loginErrorName', 'Please enter a valid name (at least 2 letters, no numbers or symbols).'));
+    nameEl.focus();
+    showLoginError(getText('loginErrorName', 'Please enter a valid name (at least 2 letters, no numbers or symbols).'));
     return;
   }
-  if (!dob || computedAge === '' || !Number.isFinite(ageVal) || ageVal < 0 || ageVal > 120) {
+  if (!dob || computedAge === '' || isNaN(ageNum) || ageNum < 0 || ageNum > 120) {
     setFieldInvalid(dobEl, true);
     setFieldInvalid(ageEl, true);
-    dobEl?.focus();
-    showLoginError(T('loginErrorDob', 'Please enter a valid past date of birth.'));
+    dobEl.focus();
+    showLoginError(getText('loginErrorDob', 'Please enter a valid past date of birth.'));
     return;
   }
-  if (ageVal < 12) {
+  if (ageNum < 12) {
     setFieldInvalid(dobEl, true);
     setFieldInvalid(ageEl, true);
-    dobEl?.focus();
-    showLoginError(T('loginErrorAge12', 'You must be at least 12 years old to sign in.'));
+    dobEl.focus();
+    showLoginError(getText('loginErrorAge12', 'You must be at least 12 years old to sign in.'));
     return;
   }
-  if (method === 'phone' && !phoneCheck.ok) {
+  if (!phoneCheck.ok) {
     setFieldInvalid(phoneEl, true);
-    phoneEl?.focus();
-    showLoginError(T('loginErrorPhone', 'Please enter a valid 10-digit mobile number (starting with 6–9).'));
+    phoneEl.focus();
+    showLoginError(getText('loginErrorPhone', 'Please enter a valid 10-digit mobile number (starting with 6–9).'));
     return;
   }
 
   showLoginError('');
   saveUser({
     name: nameCheck.clean,
-    dob,
-    age: ageVal,
-    method,
-    phone: method === 'phone' ? phoneCheck.normalized : ''
+    dob: dob,
+    age: ageNum,
+    phone: phoneCheck.normalized
   });
   showApp();
-  toast(`${T('loginWelcome', 'Welcome,')} ${nameCheck.clean}`);
+  showToast(getText('loginWelcome', 'Welcome,') + ' ' + nameCheck.clean);
 }
 
-const loginNameEl = $('#loginName');
-if (loginNameEl) {
-  loginNameEl.addEventListener('input', () => {
-    if (validateName(loginNameEl.value).ok) {
-      setFieldInvalid(loginNameEl, false);
-      showLoginError('');
+// --- Event Listeners ---
+document.addEventListener('click', function (e) {
+  const target = e.target.closest('[data-page],[data-month],[data-day],[data-activity],[data-crop],[data-focus],[data-alert],[data-score],[data-action]');
+  if (!target) {
+    if (state.menuOpen && !e.target.closest('#sidebar') && !e.target.closest('#menuToggle')) {
+      state.menuOpen = false;
+      document.getElementById('sidebar').classList.remove('open');
     }
-  });
-  loginNameEl.addEventListener('blur', () => {
-    if (loginNameEl.value.trim() && !validateName(loginNameEl.value).ok) {
-      setFieldInvalid(loginNameEl, true);
-      showLoginError(T('loginErrorName', 'Please enter a valid name (at least 2 letters, no numbers or symbols).'));
+    return;
+  }
+
+  if (target.dataset.page) { navigateTo(target.dataset.page); return; }
+  if (target.dataset.month) { state.month = target.dataset.month; state.selectedDay = 12; renderApp(); return; }
+  if (target.dataset.day) { state.selectedDay = Number(target.dataset.day); renderApp(); return; }
+  if (target.dataset.activity) { state.activity = target.dataset.activity; state.farmerResult = false; renderApp(); return; }
+  if (target.dataset.crop) { state.crop = target.dataset.crop; state.farmerResult = false; renderApp(); return; }
+  if (target.dataset.focus) { selectDistrict(target.dataset.focus); return; }
+  if (target.dataset.alert) { state.alert = target.dataset.alert; renderApp(); return; }
+  if (target.dataset.score) { state.scoreMode = target.dataset.score; renderApp(); return; }
+  if (target.dataset.action === 'farmer-submit') {
+    state.farmerResult = true;
+    renderApp();
+    showToast(getText('toastGuidance', 'Sample guidance generated'));
+  }
+});
+
+document.addEventListener('change', function (e) {
+  if (e.target.id === 'countrySelect' || e.target.id === 'explorerCountry') {
+    selectCountry();
+  } else if (e.target.id === 'stateSelect' || e.target.id === 'explorerState') {
+    selectState(e.target.value);
+  } else if (e.target.id === 'districtSelect' || e.target.id === 'explorerDistrict') {
+    selectDistrict(e.target.value);
+  } else if (e.target.id === 'farmerDate') {
+    state.date = e.target.value;
+    if (state.farmerResult) {
+      state.farmerResult = false;
+      renderApp();
     }
-  });
-}
+  } else if (e.target.id === 'riskFilter') {
+    state.risk = e.target.value;
+    renderApp();
+  }
+});
 
-const loginPhoneEl = $('#loginPhone');
-if (loginPhoneEl) {
-  loginPhoneEl.addEventListener('input', () => {
-    loginPhoneEl.value = loginPhoneEl.value.replace(/[^+\d\s()-]/g, '');
-    if (validatePhone(loginPhoneEl.value).ok) {
-      setFieldInvalid(loginPhoneEl, false);
-      showLoginError('');
-    }
-  });
-  loginPhoneEl.addEventListener('blur', () => {
-    if (loginPhoneEl.value.trim() && !validatePhone(loginPhoneEl.value).ok) {
-      setFieldInvalid(loginPhoneEl, true);
-      showLoginError(T('loginErrorPhone', 'Please enter a valid 10-digit mobile number (starting with 6–9).'));
-    }
-  });
-}
+document.addEventListener('input', function (e) {
+  if (e.target.id === 'districtSearch') {
+    state.search = e.target.value;
+    const list = getFilteredDistricts();
+    document.getElementById('districtListGroup').innerHTML = renderDistrictListHtml(list);
+    document.getElementById('districtShownCount').textContent = list.length + ' ' + getText('locsShown', 'districts shown');
+  } else if (e.target.id === 'alertSearch') {
+    state.search = e.target.value;
+    const pos = e.target.selectionStart;
+    renderApp();
+    const el = document.getElementById('alertSearch');
+    if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+  }
+});
 
-const loginDobEl = $('#loginDob');
-if (loginDobEl) {
-  loginDobEl.addEventListener('input', syncAgeFromDob);
-  loginDobEl.addEventListener('change', syncAgeFromDob);
-}
+document.getElementById('menuToggle').addEventListener('click', function () {
+  state.menuOpen = !state.menuOpen;
+  document.getElementById('sidebar').classList.toggle('open', state.menuOpen);
+});
 
-const loginFormEl = $('#loginForm');
-if (loginFormEl) {
-  loginFormEl.addEventListener('submit', e => {
-    e.preventDefault();
-    completeLogin('phone');
-  });
-}
+document.getElementById('themeToggle').addEventListener('click', function () {
+  const next = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  if (state.page === 'districts') renderApp();
+  showToast(next === 'dark' ? getText('themeToastDark', 'Dark mode enabled') : getText('themeToastLight', 'Light mode enabled'));
+});
 
-const loginThemeEl = $('#loginThemeToggle');
-if (loginThemeEl) {
-  loginThemeEl.addEventListener('click', () => {
-    const next = state.theme === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    toast(next === 'dark'
-      ? T('themeToastDark', 'Dark mode enabled')
-      : T('themeToastLight', 'Light mode enabled'));
-  });
-}
+document.getElementById('langSelect').addEventListener('change', function (e) {
+  const nextLang = LANGS.indexOf(e.target.value) !== -1 ? e.target.value : 'en';
+  state.lang = nextLang;
+  try { localStorage.setItem('rainova_lang', nextLang); } catch (err) {}
+  renderApp();
+  showToast(nextLang === 'en' ? 'English selected' : getText('langToast', 'Language updated'));
+});
 
-const loginLangEl = $('#loginLangSelect');
-if (loginLangEl) {
-  loginLangEl.addEventListener('change', e => {
-    const nextLang = LANGS.includes(e.target.value) ? e.target.value : 'en';
-    state.lang = nextLang;
-    try { localStorage.setItem('rainova_lang', nextLang); } catch (err) {}
-    renderLoginPage();
-    const msg = nextLang === 'ta'
-      ? TA.langToastTa
-      : nextLang === 'en'
-        ? TA.langToastEn
-        : (I18N[nextLang]?.langToast || 'Language updated');
-    toast(msg);
-  });
-}
+document.getElementById('shareBtn').addEventListener('click', function () {
+  const shareUrl = buildShareUrl();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(shareUrl).catch(function () {});
+  }
+  showToast(getText('shareToast', 'Share link copied to clipboard!'));
+});
 
-const logoutEl = $('#logoutBtn');
-if (logoutEl) {
-  logoutEl.addEventListener('click', () => {
-    clearUser();
-    showLogin();
-    toast(T('logoutToast', 'Signed out'));
-  });
-}
+document.getElementById('logoutBtn').addEventListener('click', function () {
+  clearUser();
+  showLogin();
+  showToast(getText('logoutToast', 'Signed out'));
+});
 
+document.getElementById('loginDob').addEventListener('input', syncAgeFromDob);
+document.getElementById('loginDob').addEventListener('change', syncAgeFromDob);
+
+document.getElementById('loginForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  submitLogin();
+});
+
+document.getElementById('loginThemeToggle').addEventListener('click', function () {
+  const next = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  showToast(next === 'dark' ? getText('themeToastDark', 'Dark mode enabled') : getText('themeToastLight', 'Light mode enabled'));
+});
+
+document.getElementById('loginLangSelect').addEventListener('change', function (e) {
+  const nextLang = LANGS.indexOf(e.target.value) !== -1 ? e.target.value : 'en';
+  state.lang = nextLang;
+  try { localStorage.setItem('rainova_lang', nextLang); } catch (err) {}
+  renderLoginPage();
+  showToast(nextLang === 'en' ? 'English selected' : getText('langToast', 'Language updated'));
+});
+
+// --- Application Startup ---
+applyShareParams();
 if (getSavedUser()) {
   showApp();
 } else {
   showLogin();
 }
-initRainCanvas();
