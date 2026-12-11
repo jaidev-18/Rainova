@@ -155,14 +155,14 @@ const TREND_TA = {
 
 const TA = {
   // Brand & Shell
-  brandTitle: 'ரெயினோவா AI',
+  brandTitle: 'ரெயினோவா',
   brandSub: 'பருவமழை நிலை முன்னறிவிப்பு',
-  pageTitleDoc: 'ரெயினோவா AI — பருவமழை நிலை முன்னறிவிப்பு',
+  pageTitleDoc: 'ரெயினோவா — பருவமழை நிலை முன்னறிவிப்பு',
   sidebarCaption: 'பணியிடம்',
   seasonTitle: 'பருவமழைக் காலம்',
   seasonDates: 'ஜூன் – செப்டம்பர் 2027',
   sidebarTagline: 'ஒரு வானிலை முறையில்<br>துல்லியமான மழை முன்னறிவிப்பு.',
-  crumb: 'ரெயினோவா AI · வானிலை நுண்ணறிவு',
+  crumb: 'ரெயினோவா · வானிலை நுண்ணறிவு',
   demo: 'டெமோ · மாதிரி தரவு மட்டும்',
   countryIndia: 'இந்தியா',
   optStates: 'மாநிலங்கள் (28)',
@@ -170,7 +170,7 @@ const TA = {
   selectCountry: 'நாட்டைத் தேர்ந்தெடுக்கவும்',
   selectState: 'மாநிலம் / யூனியன் பிரதேசத்தைத் தேர்ந்தெடுக்கவும்',
   selectDistrict: 'மாவட்டத்தைத் தேர்ந்தெடுக்கவும்',
-  footerLeft: 'ரெயினோவா AI <b>·</b> SIH 2026 · SIH26080',
+  footerLeft: 'ரெயினோவா <b>·</b> SIH 2026 · SIH26080',
   footerRight: 'குழு: ஜெய்தேவ் E · ஜஸ்வந்த் M P · ஜீவன் D',
   overview: 'மேலோட்டம்',
   calendar: 'பருவ நாட்காட்டி',
@@ -188,7 +188,7 @@ const TA = {
   shareLabel: 'இணைப்பைப் பகிர்',
   shareToast: 'பகிர்வு இணைப்பு நகலெடுக்கப்பட்டது!',
   loginKicker: 'வானிலை நுண்ணறிவு',
-  loginTitle: 'ரெயினோவா AI-க்கு வரவேற்கிறோம்',
+  loginTitle: 'ரெயினோவாவிற்கு வரவேற்கிறோம்',
   loginSub: 'பருவமழை முன்னறிவிப்பு பணியிடத்தில் நுழைய உங்கள் விவரங்களை உள்ளிட்டு தொலைபேசி எண்ணுடன் உள்நுழையவும்.',
   loginNameLabel: 'முழுப் பெயர்',
   loginNamePh: 'உங்கள் பெயரை உள்ளிடவும்',
@@ -209,9 +209,9 @@ const TA = {
   logoutLabel: 'வெளியேறு',
   logoutToast: 'வெளியேறப்பட்டது',
   // Overview
-  heroKicker: 'ரெயினோவா AI · வானிலை நிலை நுண்ணறிவு',
+  heroKicker: 'ரெயினோவா · வானிலை நிலை நுண்ணறிவு',
   hero: 'மழை முறையை அறிந்து நம்பிக்கையுடன் திட்டமிடுங்கள்.',
-  heroText: 'விவசாயிகள், மாவட்டக் குழுக்கள் மற்றும் முன்னறிவிப்பாளர்கள் தெளிவான முடிவுகளை எடுக்க உதவும் ரெயினோவா AI பருவமழை வழிகாட்டுதல்.',
+  heroText: 'விவசாயிகள், மாவட்டக் குழுக்கள் மற்றும் முன்னறிவிப்பாளர்கள் தெளிவான முடிவுகளை எடுக்க உதவும் ரெயினோவா பருவமழை வழிகாட்டுதல்.',
   calendarBtn: 'பருவ நாட்காட்டி',
   farmerBtn: 'விவசாயி வழிகாட்டுதல்',
   statRegime: 'தற்போதைய வானிலை நிலை',
@@ -243,7 +243,7 @@ const TA = {
   sample7dSuffix: 'மி.மீ · 7-நாள் மாதிரி மழை',
   clearerTitle: 'மழையைத் தெளிவாகப் புரிந்துகொள்ளும் வழி',
   clearerSub: 'எண்களுக்குப் பின்னால் உள்ள வானிலை சூழலை இந்த நிலை வழங்குகிறது.',
-  clearerBody: '40 மி.மீ மழை என்பது வானிலை முறையைப் பொறுத்து வெவ்வேறு அர்த்தங்களைத் தரும். ரெயினோவா AI நாட்களை வானிலை நிலைகளாகப் பிரித்து, உள்ளூர் மழையையும் நம்பகத்தன்மையையும் இணைத்துத் தெளிவான புரிதலை வழங்குகிறது.',
+  clearerBody: '40 மி.மீ மழை என்பது வானிலை முறையைப் பொறுத்து வெவ்வேறு அர்த்தங்களைத் தரும். ரெயினோவா நாட்களை வானிலை நிலைகளாகப் பிரித்து, உள்ளூர் மழையையும் நம்பகத்தன்மையையும் இணைத்துத் தெளிவான புரிதலை வழங்குகிறது.',
   understandProject: 'திட்டத்தைப் புரிந்துகொள்ளுங்கள் →',
   // Calendar
   illustrativeData: 'மாதிரி தரவு',
@@ -284,7 +284,7 @@ const TA = {
   whyGuidance: 'ஏன் இந்த வழிகாட்டுதல்?',
   whyGuidanceBody: 'இந்த டெமோ செயல் வகை மற்றும் மழையை அடிப்படையாகக் கொண்ட சிறிய மாதிரி அட்டவணையைப் பயன்படுத்துகிறது. இது நேரடி வானிலை, மண் ஈரம் அல்லது பயிர் நிலை தரவைப் பயன்படுத்தாது. முடிவு எடுப்பதற்கு முன் அதிகாரப்பூர்வ முன்னறிவிப்பையும் வேளாண் அலுவலரையும் அணுகவும்.',
   weatherWords: 'எளிய வானிலைச் சொற்கள்',
-  weatherWordsSub: 'ரெயினோவா AI-ல் பயன்படுத்தப்படும் நிலை பெயர்களுக்கான சுருக்க வழிகாட்டி',
+  weatherWordsSub: 'ரெயினோவாவில் பயன்படுத்தப்படும் நிலை பெயர்களுக்கான சுருக்க வழிகாட்டி',
   terms: [
     ['செயலில் உள்ள பருவமழை', 'ஒரு பகுதியில் தொடர் மழையுடன் பரவலான பருவக்காற்று ஓட்டம்.'],
     ['இடைவெளி பருவமழை', 'பருவமழை வலுவிழந்து அல்லது குறைந்த அளவில் பெய்யும் காலம்.'],
@@ -365,11 +365,11 @@ const TA = {
   regimeTableSub: 'மாதிரி மதிப்புகள் மட்டுமே · சரிபார்ப்புத் தரவு இணைக்கப்படவில்லை',
   tableHeaders: ['வானிலை நிலை', 'MAE (மி.மீ)', 'RMSE (மி.மீ)', 'நிகழ்தகவு திறன்', 'சீரமைப்பு'],
   // About
-  aboutTitle: 'ரெயினோவா AI பற்றி',
+  aboutTitle: 'ரெயினோவா பற்றி',
   aboutDesc: 'வானிலை நிலைகள் மழை முன்னறிவிப்புகளுக்கு எவ்வாறு சூழலைச் சேர்க்கின்றன என்பதை ஆராயும் மாணவர் முன்மாதிரி.',
-  whyProject: 'ஏன் ரெயினோவா AI?',
+  whyProject: 'ஏன் ரெயினோவா?',
   whyP1: 'மழை முன்னறிவிப்புகள் பெரும்பாலும் ஒரு எண் அல்லது சதவீதமாகவே தெரிவிக்கப்படுகின்றன. ஆனால் செயலில் உள்ள பருவமழை, இடைவெளி காலம், குறைந்த காற்றழுத்தம் அல்லது கடலோர/மலை சூழலில் மழை வெவ்வேறு விதமாகச் செயல்படுகிறது. வானிலை அமைப்பையும் உள்ளூர் சூழலையும் பொறுத்து ஒரே மழை அளவு வெவ்வேறு திட்டமிடல் கேள்விகளை எழுப்பும்.',
-  whyP2: 'ரெயினோவா AI (பருவமழை நிலை முன்னறிவிப்பு) ஒரு நிலை-அறிந்த பின்-செயலாக்கக் கருத்தை ஆராய்கிறது: முதலில் பரந்த வானிலை முறையைக் கண்டறிந்து, பின்னர் அந்தச் சூழலைக் கொண்டு உள்ளூர் மழை வழிகாட்டுதலைத் தெளிவுபடுத்துவதே இதன் நோக்கமாகும்.',
+  whyP2: 'ரெயினோவா (பருவமழை நிலை முன்னறிவிப்பு) ஒரு நிலை-அறிந்த பின்-செயலாக்கக் கருத்தை ஆராய்கிறது: முதலில் பரந்த வானிலை முறையைக் கண்டறிந்து, பின்னர் அந்தச் சூழலைக் கொண்டு உள்ளூர் மழை வழிகாட்டுதலைத் தெளிவுபடுத்துவதே இதன் நோக்கமாகும்.',
   whoBenefit: 'யார் பயனடையலாம்?',
   howWorks: 'கருத்து எவ்வாறு செயல்படுகிறது',
   howWorksSub: 'திட்டத்தின் எளிய விளக்கம்',
@@ -383,7 +383,7 @@ const TA = {
   impLimits: 'முக்கிய வரம்புகள்',
   impLimitsSub: 'எந்தத் திரையையும் விளக்கும் முன் படிக்கவும்',
   impLimitsBody: '<b>டெமோ மட்டும் · நேரடி முன்னறிவிப்பு அல்ல.</b><br>இந்தத் திட்டத்தில் உள்ள அனைத்துத் தேதிகள், மழை அளவுகள், இடங்கள், அபாய நிலைகள், நம்பகத்தன்மை மதிப்பெண்கள் மற்றும் மாதிரி அளவுகோல்கள் அனைத்தும் மாதிரி தரவுகளே. இது நேரடி வானிலை அவதானிப்புகள் அல்லது அதிகாரப்பூர்வ முன்னறிவிப்பு சேவைகளுடன் இணைக்கப்படவில்லை. அவசர, வேளாண் அல்லது உள்கட்டமைப்பு முடிவுகளுக்கு இதைப் பயன்படுத்தக் கூடாது. எப்போதும் அதிகாரப்பூர்வ IMD அறிவிப்புகள், மாவட்ட நிர்வாகம் மற்றும் வேளாண் நிபுணர்களை அணுகவும்.',
-  sihCardTitle: 'ரெயினோவா AI · SIH 2026 · SIH26080',
+  sihCardTitle: 'ரெயினோவா · SIH 2026 · SIH26080',
   sihCardSub: 'பருவமழை நிலை முன்னறிவிப்பு',
   sihQuote: '“ஒரு வானிலை முறையில் துல்லியமான மழை முன்னறிவிப்பு.”',
   teamMember: 'குழு உறுப்பினர்',
@@ -591,9 +591,9 @@ function districtOptionsHtml() {
 
 function renderShell() {
   document.documentElement.lang = state.lang;
-  document.title = T('pageTitleDoc', 'Rainova AI');
+  document.title = T('pageTitleDoc', 'Rainova');
 
-  $('#brandTitle').textContent = T('brandTitle', 'RAINOVA AI');
+  $('#brandTitle').textContent = T('brandTitle', 'RAINOVA');
   $('#brandSub').textContent = T('brandSub', 'MONSOON REGIME FORECAST');
   $('#sidebarCaption').textContent = T('sidebarCaption', 'WORKSPACE');
   $('#seasonTitle').textContent = T('seasonTitle', 'Monsoon season');
@@ -637,12 +637,12 @@ function renderShell() {
   $('#sideNav').setAttribute('aria-label', isTa() ? 'முதன்மை வழிசெலுத்தல்' : 'Main navigation');
   $('#mobileNav').setAttribute('aria-label', isTa() ? 'மொபைல் வழிசெலுத்தல்' : 'Mobile navigation');
   const brandEl = document.querySelector('.brand');
-  if (brandEl) brandEl.setAttribute('aria-label', `${T('brandTitle', 'Rainova AI')} home`);
+  if (brandEl) brandEl.setAttribute('aria-label', `${T('brandTitle', 'Rainova')} home`);
   $('#demoText').textContent = T('demo', 'DEMO · Sample data only');
 
   const title = NAV.find(n => n[0] === state.page)?.[2] || 'Overview';
   $('#pageTitle').textContent = navLabel(state.page, title);
-  $('#crumb').textContent = T('crumb', 'RAINOVA AI · WEATHER INTELLIGENCE');
+  $('#crumb').textContent = T('crumb', 'RAINOVA · WEATHER INTELLIGENCE');
 }
 
 function home() {
@@ -667,9 +667,9 @@ function home() {
 
   return `<section class="hero">
     <div class="hero-copy">
-      <div class="hero-kicker"><span>◉</span> ${T('heroKicker', 'RAINOVA AI · WEATHER INTELLIGENCE')}</div>
+      <div class="hero-kicker"><span>◉</span> ${T('heroKicker', 'RAINOVA · WEATHER INTELLIGENCE')}</div>
       <h2>${T('hero', 'See the rain pattern. Plan with confidence.')}</h2>
-      <p>${T('heroText', 'Regime-aware rainfall guidance by Rainova AI to help farmers, district teams and forecasters make clearer local decisions.')}</p>
+      <p>${T('heroText', 'Regime-aware rainfall guidance by Rainova to help farmers, district teams and forecasters make clearer local decisions.')}</p>
       <div class="hero-actions">
         <button class="btn btn-primary" data-page="calendar">${T('calendarBtn', 'Explore season calendar')} ↗</button>
         <button class="btn btn-ghost" data-page="farmer">${T('farmerBtn', 'Get farmer guidance')} →</button>
@@ -729,7 +729,7 @@ function home() {
     </article>
     <article class="card">
       ${cardHead(T('clearerTitle', 'A clearer way to read rainfall'), T('clearerSub', 'The regime provides context around the number.'))}
-      <div class="insight">${T('clearerBody', 'A 40 mm rainfall day can mean different things depending on the weather pattern. Rainova AI groups days into regimes, then presents local rainfall and confidence together to support better interpretation.')}</div>
+      <div class="insight">${T('clearerBody', 'A 40 mm rainfall day can mean different things depending on the weather pattern. Rainova groups days into regimes, then presents local rainfall and confidence together to support better interpretation.')}</div>
       <button class="btn btn-soft" style="margin-top:15px" data-page="about">${T('understandProject', 'Understand the project →')}</button>
     </article>
   </section>`;
@@ -820,7 +820,7 @@ function farmerPage() {
     ${state.farmerResult ? `<div class="result-card"><span class="result-label">${T('guidanceTag', 'ILLUSTRATIVE GUIDANCE · NOT AGRONOMIC ADVICE')}</span><h3>${verdict}</h3><p>${resultBody}</p><div class="detail-meta"><div class="mini-metric"><small>${T('sampleRain', 'Sample rainfall')}</small><b>${[18.4, 4.2, 42.8, 1.2][dval]} ${unitMM()}</b></div><div class="mini-metric"><small>${T('illConf', 'Illustrative confidence')}</small><b>${[82, 76, 79, 68][dval]}%</b></div></div><details><summary style="cursor:pointer;font-size:11px;font-weight:700;color:#155b83">${T('whyGuidance', 'Why this guidance?')}</summary><p>${T('whyGuidanceBody', 'This demo uses a small sample table based on activity type and rainfall. It does not use live weather, soil, crop-stage or local extension-service data. Check an official forecast and speak with a local agricultural officer before making decisions.')}</p></details></div>` : ''}
   </div>
   <section class="card" style="margin-top:15px">
-    ${cardHead(T('weatherWords', 'Weather words made simple'), T('weatherWordsSub', 'A quick guide to the regime labels used in Rainova AI'))}
+    ${cardHead(T('weatherWords', 'Weather words made simple'), T('weatherWordsSub', 'A quick guide to the regime labels used in Rainova'))}
     <div class="terms-grid">${terms.map(([t, p]) => `<div class="term"><b>${t}</b><p>${p}</p></div>`).join('')}</div>
   </section>`;
 }
@@ -1323,12 +1323,12 @@ function aboutPage() {
   ]);
   const team = T('teamNames', ['Jaidev E', 'Jaswant M P', 'Jeevan D']);
 
-  return `${intro(T('aboutTitle', 'About Rainova AI'), T('aboutDesc', 'A student prototype exploring how weather regimes can add context to rainfall forecasts.'))}
+  return `${intro(T('aboutTitle', 'About Rainova'), T('aboutDesc', 'A student prototype exploring how weather regimes can add context to rainfall forecasts.'))}
   <div class="about-grid">
     <article class="card about-block">
-      <h3>${T('whyProject', 'Why Rainova AI?')}</h3>
+      <h3>${T('whyProject', 'Why Rainova?')}</h3>
       <p>${T('whyP1', 'Rainfall forecasts are often communicated as a number or probability. But rainfall patterns behave differently during an active monsoon spell, a break period, a low-pressure system or a coastal and hill-influenced setup. The same rainfall total can lead to different planning questions depending on the weather pattern and local setting.')}</p>
-      <p>${T('whyP2', 'Rainova AI (Monsoon Regime Forecast) explores a regime-aware post-processing concept: first identify the broad weather pattern, then use that context to interpret and refine local rainfall guidance. The goal is to make forecast information easier to understand for people who need to plan around rain.')}</p>
+      <p>${T('whyP2', 'Rainova (Monsoon Regime Forecast) explores a regime-aware post-processing concept: first identify the broad weather pattern, then use that context to interpret and refine local rainfall guidance. The goal is to make forecast information easier to understand for people who need to plan around rain.')}</p>
       <h3 style="margin-top:24px">${T('whoBenefit', 'Who could benefit?')}</h3>
       <div class="role-grid">${roles.map(([ic, t, s]) => `<div class="role-card"><span class="role-icon">${ic}</span><span><b>${t}</b><small>${s}</small></span></div>`).join('')}</div>
     </article>
@@ -1347,7 +1347,7 @@ function aboutPage() {
       <div class="notice" style="margin:0">${T('impLimitsBody', '<b>Demo only · Not an operational forecast.</b><br>All dates, rainfall values, districts, risk levels, confidence scores and model metrics in this project are illustrative sample data. The prototype is not connected to live weather observations or official forecast services. It must not be used for emergency, farming or infrastructure decisions. Always consult official IMD bulletins, district administration and relevant agricultural experts.')}</div>
     </article>
     <article class="card">
-      ${cardHead(T('sihCardTitle', 'Rainova AI · SIH 2026 · Project SIH26080'), T('sihCardSub', 'Monsoon Regime Forecast'))}
+      ${cardHead(T('sihCardTitle', 'Rainova · SIH 2026 · Project SIH26080'), T('sihCardSub', 'Monsoon Regime Forecast'))}
       <p style="font-size:11px;color:#6d8395;line-height:1.7">${T('sihQuote', '“Smarter rain forecasts, one weather pattern at a time.”')}</p>
       <div class="team-grid">${team.map(name => `<div class="team-member"><span>${T('teamMember', 'TEAM MEMBER')}</span><b>${name}</b></div>`).join('')}</div>
     </article>
@@ -1586,7 +1586,7 @@ const shareBtnEl = $('#shareBtn');
 if (shareBtnEl) {
   shareBtnEl.addEventListener('click', async () => {
     const shareUrl = buildShareUrl();
-    const title = T('brandTitle', 'Rainova AI');
+    const title = T('brandTitle', 'Rainova');
     const loc = district();
     const text = `${title} — ${locName(loc)}, ${stateLabel(currentStateObj())}`;
     if (navigator.share) {
@@ -1624,8 +1624,8 @@ document.addEventListener('click', e => {
   }
 });
 
-function initAiRain() {
-  const canvas = $('#aiRainCanvas');
+function initRainCanvas() {
+  const canvas = $('#rainCanvas');
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext('2d');
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1996,16 +1996,16 @@ function syncAgeFromDob() {
 
 function renderLoginPage() {
   document.documentElement.lang = state.lang;
-  document.title = T('pageTitleDoc', 'Rainova AI');
+  document.title = T('pageTitleDoc', 'Rainova');
   applyTheme(state.theme);
 
   const lLang = $('#loginLangSelect');
   if (lLang) lLang.value = state.lang;
 
-  $('#loginBrandTitle').textContent = T('brandTitle', 'RAINOVA AI');
+  $('#loginBrandTitle').textContent = T('brandTitle', 'RAINOVA');
   $('#loginBrandSub').textContent = T('brandSub', 'MONSOON REGIME FORECAST');
   $('#loginKicker').textContent = T('loginKicker', 'WEATHER INTELLIGENCE');
-  $('#loginTitle').textContent = T('loginTitle', 'Welcome to Rainova AI');
+  $('#loginTitle').textContent = T('loginTitle', 'Welcome to Rainova');
   $('#loginSub').textContent = T('loginSub', 'Enter your details and sign in with your phone number to access the monsoon forecast workspace.');
   $('#loginNameLabel').textContent = T('loginNameLabel', 'Full Name');
   $('#loginName').placeholder = T('loginNamePh', 'Enter your name');
@@ -2192,4 +2192,4 @@ if (getSavedUser()) {
 } else {
   showLogin();
 }
-initAiRain();
+initRainCanvas();

@@ -46,7 +46,7 @@ button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 
 /* Animations & background canvas disabled */
-.ai-rain-canvas { display: none !important; }
+.rain-canvas { display: none !important; }
 
 .app-shell {
   min-height: 100vh;
@@ -546,7 +546,7 @@ a { color: inherit; text-decoration: none; }
 .login-divider:before, .login-divider:after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .logout-btn { font-size: 15px; }
 
-/* Dark Mode — AI Monsoon Night Palette */
+/* Dark Mode — Monsoon Night Palette */
 :root[data-theme="dark"] {
   --navy: #061224;
   --blue: #38bdf8;

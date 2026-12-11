@@ -1,4 +1,4 @@
-# Rainova AI — Monsoon Regime Forecast
+# Rainova — Monsoon Regime Forecast
 
 A responsive, static front-end prototype for SIH 2026 challenge SIH26080.
 
