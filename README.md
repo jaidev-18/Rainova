@@ -1,6 +1,6 @@
 # Rainova — Monsoon Regime Forecast
 
-A responsive, static front-end prototype for SIH 2026 challenge SIH26080.
+A responsive, static front-end prototype for monsoon regime weather forecasting and district planning.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ No build tools, package installation, paid keys, or external setup are required.
 - India (all 28 states, 8 union territories, and 787 districts) location explorer with 36 interactive SVG state/UT maps
 - Disaster Watch filters, monitoring cards, timeline and checklist
 - Scorecard comparison toggle and example metrics
-- About, project limitations, team and rainfall thresholds
+- About, project limitations and rainfall thresholds
 
 ## Important data note
 

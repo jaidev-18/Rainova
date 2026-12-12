@@ -1369,7 +1369,6 @@ function renderAboutPage() {
     ['02', 'Interpret local rainfall', 'View rainfall amount, probability and regime together across Indian states and districts.'],
     ['03', 'Communicate useful context', 'Present the information in language suited to different planning needs.']
   ]);
-  const team = getText('teamNames', ['Jaidev E', 'Jaswant M P', 'Jeevan D']);
 
   let rolesHtml = '<div class="row g-2">';
   for (let r = 0; r < roles.length; r++) {
@@ -1399,15 +1398,6 @@ function renderAboutPage() {
   }
   catsHtml += '</div>';
 
-  let teamHtml = '<div class="row g-2">';
-  for (let m = 0; m < team.length; m++) {
-    teamHtml += '<div class="col-sm-4"><div class="p-2 border rounded-3 bg-body-tertiary">' +
-      '<small class="text-body-secondary d-block" style="font-size:10px">' + getText('teamMember', 'TEAM MEMBER') + '</small>' +
-      '<strong class="small">' + team[m] + '</strong>' +
-      '</div></div>';
-  }
-  teamHtml += '</div>';
-
   return buildPageIntro(
     getText('aboutTitle', 'About Rainova'),
     getText('aboutDesc', 'A student prototype exploring how weather regimes can add context to rainfall forecasts.')
@@ -1432,18 +1422,11 @@ function renderAboutPage() {
   catsHtml +
   '</div></div>' +
 
-  '<div class="row g-3">' +
-  '<div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">' +
+  '<div class="card shadow-sm"><div class="card-body">' +
   '<h3 class="h6 fw-bold mb-1">' + getText('impLimits', 'Important limitations') + '</h3>' +
   '<p class="text-body-secondary small mb-2">' + getText('impLimitsSub', 'Please read before interpreting any screen') + '</p>' +
   '<div class="alert alert-warning small mb-0">' + getText('impLimitsBody', '<b>Demo only · Not an operational forecast.</b><br>All dates, rainfall values, districts, risk levels, confidence scores and model metrics in this project are illustrative sample data. Always consult official IMD bulletins, district administration and relevant agricultural experts.') + '</div>' +
-  '</div></div></div>' +
-  '<div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">' +
-  '<h3 class="h6 fw-bold mb-1">' + getText('sihCardTitle', 'Rainova · SIH 2026 · Project SIH26080') + '</h3>' +
-  '<p class="text-body-secondary small mb-2">' + getText('sihCardSub', 'Monsoon Regime Forecast') + '</p>' +
-  '<p class="small text-body-secondary fst-italic">' + getText('sihQuote', '“Smarter rain forecasts, one weather pattern at a time.”') + '</p>' +
-  teamHtml +
-  '</div></div></div></div>';
+  '</div></div>';
 }
 
 // Scroll the active district button into view inside the scrollable Locations list
