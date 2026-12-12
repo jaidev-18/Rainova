@@ -1,4 +1,4 @@
-/* Rainova Minimal Custom Styles (built on top of Bootstrap 5.3) */
+/* Minimal beginner CSS helpers where Bootstrap 5.3 utilities do not cover exact sizes/colors */
 
 body {
   font-family: "Inter", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Devanagari", sans-serif;
@@ -10,184 +10,63 @@ body {
   background-color: #0b1626;
 }
 
-[hidden] {
-  display: none !important;
-}
-
-/* Brand Emblem & Titles */
-.brand-mark {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: linear-gradient(145deg, #061c3d, #09457e, #0c7b88);
-  border: 1px solid rgba(125, 211, 252, 0.45);
-  flex-shrink: 0;
-}
-
-.brand-name {
-  font-size: 15px;
-  letter-spacing: 1.5px;
-}
-
-.brand-sub {
-  font-size: 9px;
-  letter-spacing: 1.5px;
-}
-
-.brand-sub-side {
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  color: #a9c7dc !important;
-}
-
-.login-card {
-  max-width: 470px;
-}
-
-/* Sidebar Navigation */
-.main-panel {
-  min-width: 0;
-}
-
+/* Desktop Sidebar dimensions & Rainova navy background (mobile uses Bootstrap offcanvas-md) */
 .sidebar {
-  width: 250px;
-  height: 100vh;
-  position: sticky;
-  top: 0;
-  background-color: #092b4b;
-  flex-shrink: 0;
-  z-index: 1030;
+  --bs-offcanvas-width: 250px;
+  --bs-offcanvas-bg: #092b4b;
+  background-color: #092b4b !important;
+}
+
+@media (min-width: 768px) {
+  .sidebar {
+    width: 250px;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+  }
 }
 
 .sidebar .nav-link {
   color: #c2d6e6;
   font-weight: 600;
-  font-size: 14px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
-.sidebar .nav-link:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-}
-
+.sidebar .nav-link:hover,
 .sidebar .nav-link.active {
   background-color: #145a8d;
   color: #ffffff;
 }
 
-.season-box {
-  background-color: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+.top-select {
+  max-width: 150px;
 }
 
-.season-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background-color: #64c5a7;
-  flex-shrink: 0;
-}
-
-/* Header Controls */
-.top-eyebrow {
-  font-size: 10px;
-  letter-spacing: 1.4px;
-}
-
-.top-select-country {
-  max-width: 130px;
-}
-
-.top-select-state {
-  max-width: 160px;
-}
-
-.top-select-district {
-  max-width: 155px;
-}
-
-.lang-select {
-  max-width: 130px;
-  font-weight: 600;
-}
-
-/* Hero Banner */
 .hero-banner {
   background: linear-gradient(115deg, #082d53 0%, #0b4f8a 55%, #0c6478 100%);
   color: #ffffff;
   border-radius: 18px;
 }
 
-.hero-banner p {
-  color: #d6e9f4;
-}
-
-/* 7-Column Calendar Grid */
+/* 7-column Sun-Sat Calendar layout (Bootstrap rows stop at 6 columns) */
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.day-cell {
-  min-height: 64px;
-  text-align: left;
-  position: relative;
-  padding: 7px;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.day-mm {
-  font-size: 11px;
-}
-
-.day-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  position: absolute;
-  top: 7px;
-  right: 7px;
-}
-
-/* Fortnight Bar Chart */
-.bar-chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  height: 120px;
-  padding-top: 8px;
-  border-bottom: 1px solid var(--bs-border-color);
-}
-
-.bar-col {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
   gap: 4px;
+}
+
+/* Fixed chart/map heights & scrollable district list */
+.bar-chart {
+  height: 120px;
 }
 
 .bar-fill {
   width: 100%;
   max-width: 24px;
   min-height: 4px;
-  border-radius: 4px 4px 2px 2px;
 }
 
-/* Map Panel & District Scroll List */
 .map-box {
   background-color: #edf5fa;
-  border-radius: 12px;
-  padding: 12px;
 }
 
 [data-bs-theme="dark"] .map-box {
@@ -197,85 +76,9 @@ body {
 .map-box svg {
   width: 100%;
   height: 340px;
-  display: block;
-}
-
-.map-point {
-  cursor: pointer;
 }
 
 .district-scroll {
   max-height: 375px;
   overflow-y: auto;
-}
-
-/* Mobile Layout */
-.mobile-nav {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  width: 100%;
-  left: 0;
-  right: 0;
-}
-
-.mobile-nav button {
-  min-width: 0;
-  overflow: hidden;
-  border: 0;
-  background: transparent;
-  font-size: 10px;
-  padding: 6px 2px;
-  color: var(--bs-secondary-color);
-}
-
-.mobile-nav-label {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mobile-nav button.active {
-  color: var(--bs-primary);
-  font-weight: 700;
-}
-
-@media (max-width: 767.98px) {
-  .sidebar {
-    position: fixed;
-    left: -260px;
-    top: 0;
-  }
-
-  .sidebar.open {
-    left: 0;
-  }
-
-  .top-select-country {
-    max-width: 76px;
-    font-size: 11px;
-  }
-
-  .top-select-state, .top-select-district, .lang-select {
-    max-width: 100px;
-    font-size: 11px;
-  }
-
-  .calendar-grid {
-    gap: 3px;
-  }
-
-  .day-cell {
-    min-height: 48px;
-    padding: 4px 2px;
-  }
-
-  .day-mm {
-    font-size: 9px;
-  }
-
-  main.container-fluid {
-    padding-bottom: 84px !important;
-  }
 }

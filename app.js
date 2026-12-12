@@ -150,11 +150,11 @@ const state = {
   crop: 'Paddy',
   date: '2027-06-18',
   farmerResult: false,
-  search: '',
+  locSearch: '',
+  alertSearch: '',
   risk: 'All',
   alert: 'a1',
-  scoreMode: 'adjusted',
-  menuOpen: false
+  scoreMode: 'adjusted'
 };
 
 // --- Storage Helpers ---
@@ -293,19 +293,7 @@ function getCurrentDistrict() {
   return findDistrictById(state.district) || list[0];
 }
 
-// --- Deterministic Sample Numbers ---
-function getHashNumber(str) {
-  let sum = 0;
-  for (let i = 0; i < str.length; i++) {
-    sum = (sum * 31 + str.charCodeAt(i)) % 100000;
-  }
-  return sum;
-}
-
-function getSampleDecimal(seed) {
-  const val = Math.abs(Math.sin(seed + 1)) * 1000;
-  return val - Math.floor(val);
-}
+// Deterministic sample data helpers live in india_data.js (simpleSeed / simpleRand)
 
 function getRainClass(mm) {
   if (mm < 2.5) return RAIN_CLASSES[0];
@@ -345,18 +333,18 @@ function buildRiskBadge(risk) {
 }
 
 function getOutlookDays(loc) {
-  const locSeed = getHashNumber(loc.id) % 5000;
-  const datesEn = ['6 Dec', '7 Dec', '8 Dec', '9 Dec', '10 Dec', '11 Dec', '12 Dec'];
+  const locSeed = simpleSeed(loc.id) % 5000;
+  const datesEn = ['6 Jun', '7 Jun', '8 Jun', '9 Jun', '10 Jun', '11 Jun', '12 Jun'];
   const dict = getLangDict();
-  const dates = (dict && dict.decDates) ? dict.decDates : datesEn;
+  const dates = (dict && dict.junDates) ? dict.junDates : datesEn;
   const wdays = (dict && dict.weekdays) ? dict.weekdays : WEEKDAYS_EN;
   const scale = Math.max(0.35, loc.rain7 / 86.4);
   const days = [];
 
   for (let i = 0; i < 7; i++) {
-    const r = getSampleDecimal(locSeed + i * 17);
+    const r = simpleRand(locSeed + i * 17);
     const mm = Math.round((1.5 + r * 28 * scale) * 10) / 10;
-    const prob = Math.min(96, Math.round(18 + mm * 1.15 + getSampleDecimal(locSeed + i * 5) * 14));
+    const prob = Math.min(96, Math.round(18 + mm * 1.15 + simpleRand(locSeed + i * 5) * 14));
     days.push({
       day: wdays[i] || WEEKDAYS_EN[i],
       date: dates[i] || datesEn[i],
@@ -369,7 +357,7 @@ function getOutlookDays(loc) {
 
 function getMonthDays(monthObj) {
   const loc = getCurrentDistrict();
-  const locOffset = getHashNumber(loc.id) % 1000;
+  const locOffset = simpleSeed(loc.id) % 1000;
   const result = [];
   const baseValues = {
     'Active monsoon': 22,
@@ -381,14 +369,14 @@ function getMonthDays(monthObj) {
 
   for (let d = 1; d <= monthObj.days; d++) {
     const seed = monthObj.index * 40 + d + locOffset;
-    const roll = getSampleDecimal(seed);
+    const roll = simpleRand(seed);
     let regime = 'Western disturbance';
     if (roll < 0.38) regime = 'Active monsoon';
     else if (roll < 0.62) regime = 'Break monsoon';
     else if (roll < 0.78) regime = 'Low / depression';
     else if (roll < 0.92) regime = 'Coastal / hill';
 
-    const mm = Math.round(baseValues[regime] * (0.3 + getSampleDecimal(seed + 7) * 1.9) * 10) / 10;
+    const mm = Math.round(baseValues[regime] * (0.3 + simpleRand(seed + 7) * 1.9) * 10) / 10;
     const weekday = new Date(Date.UTC(2027, monthObj.index, d)).getUTCDay();
 
     result.push({
@@ -396,8 +384,8 @@ function getMonthDays(monthObj) {
       weekday: weekday,
       mm: mm,
       regime: regime,
-      prob: Math.min(95, Math.round(20 + mm * 0.9 + getSampleDecimal(seed + 3) * 15)),
-      confidence: Math.round(60 + getSampleDecimal(seed + 11) * 30)
+      prob: Math.min(95, Math.round(20 + mm * 0.9 + simpleRand(seed + 3) * 15)),
+      confidence: Math.round(60 + simpleRand(seed + 11) * 30)
     });
   }
   return result;
@@ -509,11 +497,12 @@ function renderShell() {
     const item = NAV_ITEMS[i];
     const active = state.page === item.key ? ' active' : '';
     const text = getText(item.key, item.label);
-    sideHtml += '<button type="button" class="nav-link' + active + '" data-page="' + item.key + '">' +
+    sideHtml += '<button type="button" class="nav-link d-flex align-items-center gap-2 text-start' + active + '" data-page="' + item.key + '">' +
       '<span>' + item.icon + '</span><span>' + escapeHtml(text) + '</span></button>';
     if (i < 5) {
-      mobileHtml += '<button type="button" data-page="' + item.key + '" class="d-flex flex-column align-items-center w-100' + active + '">' +
-        '<span class="fs-6">' + item.icon + '</span><span class="mobile-nav-label">' + escapeHtml(text) + '</span></button>';
+      const mobileColor = state.page === item.key ? 'text-primary fw-bold' : 'text-body-secondary';
+      mobileHtml += '<button type="button" data-page="' + item.key + '" class="col btn btn-link text-decoration-none p-1 d-flex flex-column align-items-center ' + mobileColor + '" style="font-size:10px">' +
+        '<span class="fs-6">' + item.icon + '</span><span class="text-truncate w-100">' + escapeHtml(text) + '</span></button>';
     }
   }
   document.getElementById('sideNav').innerHTML = sideHtml;
@@ -687,7 +676,7 @@ function renderOverviewPage() {
     '<div class="card shadow-sm mb-4"><div class="card-body">' +
     '<div class="d-flex justify-content-between align-items-center mb-3">' +
     '<div><h3 class="h6 fw-bold mb-1">' + getText('outlookTitle', '7-day rainfall outlook') + '</h3>' +
-    '<p class="text-body-secondary small mb-0">' + getText('outlookSubPrefix', 'Sample values') + ' · ' + escapeHtml(getDistrictLabel(loc)) + ' (' + escapeHtml(getStateLabel(getCurrentState())) + ') · ' + getText('outlookMonth', 'December 2026') + '</p></div>' +
+    '<p class="text-body-secondary small mb-0">' + getText('outlookSubPrefix', 'Sample values') + ' · ' + escapeHtml(getDistrictLabel(loc)) + ' (' + escapeHtml(getStateLabel(getCurrentState())) + ') · ' + getText('outlookMonth', 'June 2027') + '</p></div>' +
     '<button type="button" class="btn btn-link btn-sm text-decoration-none fw-semibold" data-page="calendar">' + getText('openCalendar', 'Open calendar &#8599;') + '</button>' +
     '</div>' + outlookHtml + '</div></div>' +
 
@@ -706,6 +695,14 @@ function renderOverviewPage() {
     '</div></div></div></div>';
 }
 
+function getMonthLabel(monthObj) {
+  const dict = getLangDict();
+  if (dict && dict.months && dict.months[monthObj.key]) {
+    return dict.months[monthObj.key];
+  }
+  return monthObj.name;
+}
+
 // --- Page 2: Season Calendar ---
 function renderCalendarPage() {
   let monthObj = MONTHS[0];
@@ -713,11 +710,7 @@ function renderCalendarPage() {
     if (MONTHS[i].key === state.month) { monthObj = MONTHS[i]; break; }
   }
   const dict = getLangDict();
-  const monthLabelFn = function (m) {
-    if (dict && dict.months && dict.months[m.key]) return dict.months[m.key];
-    return m.name;
-  };
-  const mName = monthLabelFn(monthObj);
+  const mName = getMonthLabel(monthObj);
   const days = getMonthDays(monthObj);
   let selected = days[0];
   for (let s = 0; s < days.length; s++) {
@@ -730,7 +723,7 @@ function renderCalendarPage() {
   for (let m = 0; m < MONTHS.length; m++) {
     const mo = MONTHS[m];
     const active = state.month === mo.key ? ' active' : '';
-    tabsHtml += '<li class="nav-item"><button type="button" class="nav-link py-1 px-3 small' + active + '" data-month="' + mo.key + '">' + escapeHtml(monthLabelFn(mo)) + '</button></li>';
+    tabsHtml += '<li class="nav-item"><button type="button" class="nav-link py-1 px-3 small' + active + '" data-month="' + mo.key + '">' + escapeHtml(getMonthLabel(mo)) + '</button></li>';
   }
   tabsHtml += '</ul>';
 
@@ -744,13 +737,13 @@ function renderCalendarPage() {
   for (let d = 0; d < days.length; d++) {
     const dayItem = days[d];
     const cls = dayItem.day === state.selectedDay
-      ? 'btn btn-sm border-primary border-2 bg-primary-subtle w-100 day-cell text-body'
-      : 'btn btn-sm btn-outline-secondary w-100 day-cell text-body';
+      ? 'btn btn-sm border-primary border-2 bg-primary-subtle w-100 text-start position-relative p-1 p-md-2 overflow-hidden text-body'
+      : 'btn btn-sm btn-outline-secondary w-100 text-start position-relative p-1 p-md-2 overflow-hidden text-body';
     const cat = getRainClass(dayItem.mm);
     calGridHtml += '<button type="button" class="' + cls + '" data-day="' + dayItem.day + '">' +
-      '<span class="day-dot" style="background-color:' + cat.color + '"></span>' +
-      '<div class="fw-bold small">' + dayItem.day + '</div>' +
-      '<div class="text-body-secondary mt-2 day-mm">' + dayItem.mm + ' ' + escapeHtml(unitMM()) + '</div>' +
+      '<span class="position-absolute top-0 end-0 m-1 rounded-circle" style="width:8px;height:8px;background-color:' + cat.color + '"></span>' +
+      '<span class="d-block fw-bold small">' + dayItem.day + '</span>' +
+      '<span class="d-block text-body-secondary mt-1" style="font-size:10px">' + dayItem.mm + ' ' + escapeHtml(unitMM()) + '</span>' +
       '</button>';
   }
   calGridHtml += '</div>';
@@ -764,12 +757,12 @@ function renderCalendarPage() {
   }
   legendHtml += '</div>';
 
-  let barsHtml = '<div class="bar-chart">';
+  let barsHtml = '<div class="bar-chart d-flex align-items-end gap-1 pt-2 border-bottom">';
   for (let k = 0; k < 14 && k < days.length; k++) {
     const bd = days[k];
     const pct = Math.max(5, Math.min(100, Math.round((bd.mm / 80) * 100)));
-    barsHtml += '<div class="bar-col">' +
-      '<div class="bar-fill" style="height:' + pct + '%;background-color:' + getRainClass(bd.mm).color + '" title="' + bd.mm + ' ' + escapeHtml(unitMM()) + '"></div>' +
+    barsHtml += '<div class="d-flex flex-column justify-content-end align-items-center gap-1 h-100 flex-fill">' +
+      '<div class="bar-fill rounded-top-1" style="height:' + pct + '%;background-color:' + getRainClass(bd.mm).color + '" title="' + bd.mm + ' ' + escapeHtml(unitMM()) + '"></div>' +
       '<small class="text-body-secondary">' + bd.day + '</small>' +
       '</div>';
   }
@@ -831,14 +824,12 @@ function renderFarmerPage() {
   const cropMap = (dict && dict.crops) ? dict.crops : {};
   const juneLabel = (dict && dict.months && dict.months.jun) ? dict.months.jun : 'June';
 
-  const getActLabel = function (a) { return actMap[a] || a; };
-  const getCropLabel = function (c) { return cropMap[c] || c; };
-
   let actButtonsHtml = '<div class="d-flex flex-wrap gap-2">';
   for (let i = 0; i < activities.length; i++) {
     const act = activities[i];
     const cls = state.activity === act ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
-    actButtonsHtml += '<button type="button" class="' + cls + '" data-activity="' + act + '">' + escapeHtml(getActLabel(act)) + '</button>';
+    const actLabel = actMap[act] || act;
+    actButtonsHtml += '<button type="button" class="' + cls + '" data-activity="' + act + '">' + escapeHtml(actLabel) + '</button>';
   }
   actButtonsHtml += '</div>';
 
@@ -846,7 +837,8 @@ function renderFarmerPage() {
   for (let j = 0; j < crops.length; j++) {
     const cr = crops[j];
     const cls = state.crop === cr ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
-    cropButtonsHtml += '<button type="button" class="' + cls + '" data-crop="' + cr + '">' + escapeHtml(getCropLabel(cr)) + '</button>';
+    const cropLabel = cropMap[cr] || cr;
+    cropButtonsHtml += '<button type="button" class="' + cls + '" data-crop="' + cr + '">' + escapeHtml(cropLabel) + '</button>';
   }
   cropButtonsHtml += '</div>';
 
@@ -860,15 +852,27 @@ function renderFarmerPage() {
 
   let resultHtml = '';
   if (state.farmerResult) {
-    const isSuitable = (state.activity === 'Drying grain' || state.activity === 'Harvesting')
-      ? (dateIdx === 0 || dateIdx === 2)
-      : (dateIdx === 1);
+    const sampleRain = rainValues[dateIdx];
+    let isSuitable = false;
+    if (state.activity === 'Drying grain' || state.activity === 'Harvesting' || state.activity === 'Spraying') {
+      // Dry or minimal rain (< 5 mm) avoids crop damage or spray wash-off
+      isSuitable = sampleRain < 5;
+    } else {
+      // Sowing benefits from light-to-moderate soil moisture (4 mm to 20 mm)
+      isSuitable = sampleRain >= 4 && sampleRain <= 20;
+    }
+
     const verdict = isSuitable ? getText('moreSuitable', 'More suitable') : getText('waitReview', 'Wait and review');
     const alertStyle = isSuitable ? 'alert-success' : 'alert-warning';
-    const tpl = getText('farmerResultTemplate', 'For {activity} · {crop} · {location} ({state}), the selected sample date shows a rainfall context that may need local review.');
+    const tpl = isSuitable
+      ? getText('farmerResultGoodTemplate', 'For {activity} · {crop} · {location} ({state}), the selected sample date shows favorable sample rainfall conditions; confirm locally before starting.')
+      : getText('farmerResultWaitTemplate', 'For {activity} · {crop} · {location} ({state}), the selected sample date shows rainfall conditions that may need local review before proceeding.');
+
+    const selectedActLabel = actMap[state.activity] || state.activity;
+    const selectedCropLabel = cropMap[state.crop] || state.crop;
     const resultMsg = tpl
-      .replace('{activity}', '<b>' + escapeHtml(getActLabel(state.activity)) + '</b>')
-      .replace('{crop}', '<b>' + escapeHtml(getCropLabel(state.crop)) + '</b>')
+      .replace('{activity}', '<b>' + escapeHtml(selectedActLabel) + '</b>')
+      .replace('{crop}', '<b>' + escapeHtml(selectedCropLabel) + '</b>')
       .replace('{location}', '<b>' + escapeHtml(getDistrictLabel(loc)) + '</b>')
       .replace('{state}', '<b>' + escapeHtml(getStateLabel(getCurrentState())) + '</b>');
 
@@ -877,10 +881,10 @@ function renderFarmerPage() {
       '<h4 class="h5 fw-bold mb-1">' + verdict + '</h4>' +
       '<p class="small mb-2">' + resultMsg + '</p>' +
       '<div class="row g-2 mb-2">' +
-      '<div class="col-6 col-sm-4"><div class="p-2 bg-body rounded border"><small class="text-body-secondary d-block">' + getText('sampleRain', 'Sample rainfall') + '</small><strong>' + rainValues[dateIdx] + ' ' + escapeHtml(unitMM()) + '</strong></div></div>' +
+      '<div class="col-6 col-sm-4"><div class="p-2 bg-body rounded border"><small class="text-body-secondary d-block">' + getText('sampleRain', 'Sample rainfall') + '</small><strong>' + sampleRain + ' ' + escapeHtml(unitMM()) + '</strong></div></div>' +
       '<div class="col-6 col-sm-4"><div class="p-2 bg-body rounded border"><small class="text-body-secondary d-block">' + getText('illConf', 'Illustrative confidence') + '</small><strong>' + confValues[dateIdx] + '%</strong></div></div>' +
       '</div>' +
-      '<details><summary class="small fw-bold" style="cursor:pointer">' + getText('whyGuidance', 'Why this guidance?') + '</summary>' +
+      '<details><summary class="small fw-bold">' + getText('whyGuidance', 'Why this guidance?') + '</summary>' +
       '<p class="small mb-0 mt-1">' + getText('whyGuidanceBody', 'This demo uses a small sample table based on activity type and rainfall. It does not use live weather, soil, crop-stage or local extension-service data. Check an official forecast and speak with a local agricultural officer before making decisions.') + '</p>' +
       '</details></div>';
   }
@@ -910,14 +914,14 @@ function renderFarmerPage() {
   '<p class="text-body-secondary small mb-3">' + getText('buildPlanSub', 'Choose an activity, crop and preferred sample date') + '</p>' +
   '<div class="row g-3">' +
   '<div class="col-md-6"><div class="text-uppercase text-body-secondary fw-bold mb-1" style="font-size:11px">' + getText('step1', 'STEP 01 · ACTIVITY') + '</div>' +
-  '<label class="form-label small fw-semibold">' + getText('qActivity', 'What are you planning to do?') + '</label>' + actButtonsHtml + '</div>' +
+  '<div class="form-label small fw-semibold">' + getText('qActivity', 'What are you planning to do?') + '</div>' + actButtonsHtml + '</div>' +
   '<div class="col-md-6"><div class="text-uppercase text-body-secondary fw-bold mb-1" style="font-size:11px">' + getText('step2', 'STEP 02 · CROP') + '</div>' +
-  '<label class="form-label small fw-semibold">' + getText('qCrop', 'Which crop are you working with?') + '</label>' + cropButtonsHtml + '</div>' +
+  '<div class="form-label small fw-semibold">' + getText('qCrop', 'Which crop are you working with?') + '</div>' + cropButtonsHtml + '</div>' +
   '<div class="col-md-6"><div class="text-uppercase text-body-secondary fw-bold mb-1" style="font-size:11px">' + getText('step3', 'STEP 03 · DATE') + '</div>' +
   '<label class="form-label small fw-semibold" for="farmerDate">' + getText('qDate', 'Choose a preferred sample date') + '</label>' +
   '<select class="form-select" id="farmerDate">' + dateOptionsHtml + '</select></div>' +
   '<div class="col-md-6"><div class="text-uppercase text-body-secondary fw-bold mb-1" style="font-size:11px">' + getText('yourLoc', 'YOUR LOCATION') + '</div>' +
-  '<label class="form-label small fw-semibold">' + getText('selectedLocLabel', 'Selected location') + '</label>' +
+  '<div class="form-label small fw-semibold">' + getText('selectedLocLabel', 'Selected location') + '</div>' +
   '<div class="alert alert-light border small mb-0"><b>' + escapeHtml(getDistrictLabel(loc)) + '</b> · ' + escapeHtml(getStateLabel(getCurrentState())) + '<br>' +
   getText('currentContext', 'Current context:') + ' ' + escapeHtml(translateRegime(loc.regime)) + '. ' + getText('sampleConf', 'Sample confidence') + ' ' + loc.confidence + '%.</div></div>' +
   '</div>' +
@@ -932,114 +936,30 @@ function renderFarmerPage() {
 }
 
 // --- Page 4: Locations Explorer ---
-function findNearestPin(px, py, pins) {
-  let bestPin = pins[0];
-  let bestDist = Infinity;
-  for (let i = 0; i < pins.length; i++) {
-    const dx = pins[i][0] - px;
-    const dy = pins[i][1] - py;
-    const dist = dx * dx + dy * dy;
-    if (dist < bestDist) {
-      bestDist = dist;
-      bestPin = pins[i];
-    }
-  }
-  return bestPin;
-}
-
-// Parse "M x y L x y Z" SVG path strings into polygon coordinate arrays
-function getMapPolygons(pathText) {
-  const polys = [];
-  const parts = String(pathText || '').split('M');
-  for (let i = 1; i < parts.length; i++) {
-    const nums = parts[i].match(/-?\d+(?:\.\d+)?/g);
-    if (!nums || nums.length < 6) continue;
-    const points = [];
-    for (let j = 0; j < nums.length - 1; j += 2) {
-      points.push([parseFloat(nums[j]), parseFloat(nums[j + 1])]);
-    }
-    polys.push(points);
-  }
-  return polys;
-}
-
-// Basic ray-casting test to check if point (x, y) is inside a polygon
-function isPointInPoly(x, y, poly) {
-  let inside = false;
-  let j = poly.length - 1;
-  for (let i = 0; i < poly.length; i++) {
-    const xi = poly[i][0];
-    const yi = poly[i][1];
-    const xj = poly[j][0];
-    const yj = poly[j][1];
-    if ((yi > y) !== (yj > y)) {
-      const edgeX = xi + ((xj - xi) * (y - yi)) / ((yj - yi) || 0.000001);
-      if (x < edgeX) inside = !inside;
-    }
-    j = i;
-  }
-  return inside;
-}
-
-function isPointInsideState(x, y, polys) {
-  for (let i = 0; i < polys.length; i++) {
-    if (isPointInPoly(x, y, polys[i])) return true;
-  }
-  return false;
-}
-
-// Keep coastal or border pins slightly inside the state outline with 3px padding
-function clampPinInsideState(px, py, mapData) {
-  const polys = getMapPolygons(mapData.d);
-  if (polys.length === 0) return [px, py];
-
-  function fitsInside(x, y) {
-    return isPointInsideState(x, y, polys) &&
-      isPointInsideState(x + 3, y, polys) &&
-      isPointInsideState(x - 3, y, polys) &&
-      isPointInsideState(x, y + 3, polys) &&
-      isPointInsideState(x, y - 3, polys);
-  }
-
-  if (fitsInside(px, py)) return [px, py];
-
-  for (let radius = 3; radius <= 72; radius += 3) {
-    for (let step = 0; step < 24; step++) {
-      const angle = (step / 24) * Math.PI * 2;
-      const cx = Math.round((px + Math.cos(angle) * radius) * 10) / 10;
-      const cy = Math.round((py + Math.sin(angle) * radius) * 10) / 10;
-      if (fitsInside(cx, cy)) return [cx, cy];
-    }
-  }
-
-  const pins = (mapData.pins && mapData.pins.length > 0) ? mapData.pins : [[170, 205]];
-  return findNearestPin(px, py, pins);
-}
-
 function getDistrictPin(stateObj, selected, mapData) {
   if (!selected) return [170, 205];
 
-  // Multi-island or stylized Union Territories use calibrated interior SVG pins
+  // Stylized Union Territories use exact interior SVG pin coordinates
   if (typeof UT_FIXED_PINS !== 'undefined' && UT_FIXED_PINS[selected.id]) {
     return UT_FIXED_PINS[selected.id];
   }
 
-  // Project true geographic [lat, lon] onto the state SVG bounding box
+  // Project pre-aligned geographic [lat, lon] into the state SVG bounding box
   const latlon = (typeof DISTRICT_LATLON !== 'undefined') ? DISTRICT_LATLON[selected.id] : null;
   const bounds = (typeof STATE_GEO_BOUNDS !== 'undefined') ? STATE_GEO_BOUNDS[stateObj.id] : null;
   const box = mapData.box || [28, 28, 284, 354];
 
   if (latlon && bounds) {
-    const rx = Math.max(0.02, Math.min(0.98, (latlon[1] - bounds[2]) / Math.max(0.01, bounds[3] - bounds[2])));
-    const ry = Math.max(0.02, Math.min(0.98, (bounds[1] - latlon[0]) / Math.max(0.01, bounds[1] - bounds[0])));
+    const lonSpan = Math.max(0.01, bounds[3] - bounds[2]);
+    const latSpan = Math.max(0.01, bounds[1] - bounds[0]);
+    const rx = Math.max(0.02, Math.min(0.98, (latlon[1] - bounds[2]) / lonSpan));
+    const ry = Math.max(0.02, Math.min(0.98, (bounds[1] - latlon[0]) / latSpan));
     const px = Math.round((box[0] + rx * box[2]) * 10) / 10;
     const py = Math.round((box[1] + ry * box[3]) * 10) / 10;
-    return clampPinInsideState(px, py, mapData);
+    return [px, py];
   }
 
-  const pins = (mapData.pins && mapData.pins.length > 0) ? mapData.pins : [[170, 205]];
-  const pinIndex = getHashNumber(selected.id) % pins.length;
-  return pins[pinIndex];
+  return [Math.round(box[0] + box[2] / 2), Math.round(box[1] + box[3] / 2)];
 }
 
 function buildStateMapHtml(stateObj, focused, allInState) {
@@ -1057,15 +977,28 @@ function buildStateMapHtml(stateObj, focused, allInState) {
   if (selected && selected.risk === 'High attention') pinColor = '#dc3545';
   else if (selected && selected.risk === 'Elevated') pinColor = '#e29a1f';
 
-  const label = selected ? ((selected.id === 'nilgiris' && state.lang !== 'ta') ? 'Nilgiris' : getDistrictLabel(selected)) : '';
-  const textX = pt[0] > 210 ? pt[0] - 13 : (pt[0] < 130 ? pt[0] + 13 : pt[0]);
-  const textY = (pt[0] >= 130 && pt[0] <= 210) ? (pt[1] > 70 ? pt[1] - 15 : pt[1] + 21) : pt[1] + 4;
-  const anchor = pt[0] > 210 ? 'end' : (pt[0] < 130 ? 'start' : 'middle');
+  let label = '';
+  if (selected) {
+    label = (selected.id === 'nilgiris' && state.lang !== 'ta') ? 'Nilgiris' : getDistrictLabel(selected);
+  }
 
-  return '<div class="map-box border">' +
+  let textX = pt[0];
+  let anchor = 'middle';
+  let textY = pt[1] > 70 ? pt[1] - 15 : pt[1] + 21;
+  if (pt[0] > 210) {
+    textX = pt[0] - 13;
+    textY = pt[1] + 4;
+    anchor = 'end';
+  } else if (pt[0] < 130) {
+    textX = pt[0] + 13;
+    textY = pt[1] + 4;
+    anchor = 'start';
+  }
+
+  return '<div class="map-box rounded-3 p-3 border">' +
     '<svg viewBox="0 0 340 410" role="img" aria-label="' + escapeHtml(getStateLabel(stateObj)) + '">' +
     '<path d="' + mapData.d + '" fill="' + fillShape + '" stroke="' + strokeShape + '" stroke-width="2.2" stroke-linejoin="round" />' +
-    '<g class="map-point" data-focus="' + selected.id + '">' +
+    '<g role="button" data-focus="' + selected.id + '">' +
     '<circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="14" fill="' + pinColor + '" fill-opacity="0.25" />' +
     '<circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="8" fill="' + pinColor + '" stroke="#ffffff" stroke-width="2.5" />' +
     '<text x="' + textX + '" y="' + textY + '" text-anchor="' + anchor + '" fill="' + textFill + '" font-size="10" font-weight="600">' + escapeHtml(label) + '</text>' +
@@ -1075,7 +1008,7 @@ function buildStateMapHtml(stateObj, focused, allInState) {
 }
 
 function getFilteredDistricts() {
-  const query = state.search.trim().toLowerCase();
+  const query = state.locSearch.trim().toLowerCase();
   const list = getDistrictList();
   if (!query) return list;
 
@@ -1114,7 +1047,12 @@ function renderLocationsPage() {
   const filtered = getFilteredDistricts();
   const d = getCurrentDistrict();
   const rawMapSub = getText('tnMapTitle', 'Regional view');
-  const mapHeading = escapeHtml(getStateLabel(stateObj)) + ' · ' + rawMapSub.replace(/^.*?·\s*/, '');
+  let shortMapSub = rawMapSub;
+  if (rawMapSub.indexOf('·') !== -1) {
+    shortMapSub = rawMapSub.split('·')[1].trim();
+  }
+  const mapHeading = escapeHtml(getStateLabel(stateObj)) + ' · ' + shortMapSub;
+  const searchPh = getText('searchLocPlaceholder', 'Search a district…');
 
   return buildPageIntro(
     getText('locTitle', 'India location explorer'),
@@ -1140,7 +1078,7 @@ function renderLocationsPage() {
   '<h3 class="h6 fw-bold mb-0">' + escapeHtml(getStateLabel(stateObj)) + ' · ' + getText('locListTitle', 'Districts list') + '</h3>' +
   '<span class="small text-body-secondary" id="districtShownCount">' + filtered.length + ' ' + getText('locsShown', 'districts shown') + '</span>' +
   '</div>' +
-  '<input type="search" class="form-control mb-3" id="districtSearch" value="' + escapeHtml(state.search) + '" placeholder="' + escapeHtml(getText('searchLocPlaceholder', 'Search a district…')) + '">' +
+  '<input type="search" class="form-control mb-3" id="districtSearch" value="' + escapeHtml(state.locSearch) + '" placeholder="' + escapeHtml(searchPh) + '" aria-label="' + escapeHtml(searchPh) + '">' +
   '<div class="list-group district-scroll" id="districtListGroup">' + renderDistrictListHtml(filtered) + '</div>' +
   '</div></div></div></div>' +
 
@@ -1177,29 +1115,25 @@ function getLocalizedAlert(alertObj) {
   };
 }
 
-function renderDisasterPage() {
-  const q = state.search.trim().toLowerCase();
+function buildDisasterBodyHtml() {
+  const q = state.alertSearch.trim().toLowerCase();
   const filteredAlerts = [];
 
   for (let i = 0; i < ALERTS.length; i++) {
     const item = ALERTS[i];
     const loc = findDistrictById(item.district);
+    const trAlert = getLocalizedAlert(item);
     const riskOk = (state.risk === 'All') || (item.level === state.risk);
-    const searchOk = !q || loc.name.toLowerCase().indexOf(q) !== -1 || (loc.nameTa || '').toLowerCase().indexOf(q) !== -1;
+    const searchOk = !q ||
+      loc.name.toLowerCase().indexOf(q) !== -1 ||
+      (loc.nameTa || '').toLowerCase().indexOf(q) !== -1 ||
+      trAlert.title.toLowerCase().indexOf(q) !== -1;
     if (riskOk && searchOk) filteredAlerts.push(item);
   }
 
   let selectedAlert = filteredAlerts[0] || ALERTS[0];
   for (let s = 0; s < filteredAlerts.length; s++) {
     if (filteredAlerts[s].id === state.alert) { selectedAlert = filteredAlerts[s]; break; }
-  }
-
-  const levels = ['All', 'Monitor', 'Elevated', 'High attention'];
-  let riskOptionsHtml = '';
-  for (let l = 0; l < levels.length; l++) {
-    const lvl = levels[l];
-    const sel = state.risk === lvl ? ' selected' : '';
-    riskOptionsHtml += '<option value="' + lvl + '"' + sel + '>' + escapeHtml(translateRisk(lvl)) + '</option>';
   }
 
   let cardsHtml = '<div class="row g-3 mb-3">';
@@ -1209,14 +1143,14 @@ function renderDisasterPage() {
     for (let c = 0; c < filteredAlerts.length; c++) {
       const a = filteredAlerts[c];
       const aLoc = findDistrictById(a.district);
-      const trAlert = getLocalizedAlert(a);
+      const tr = getLocalizedAlert(a);
       const borderCls = selectedAlert.id === a.id ? 'border-primary border-2 bg-primary-subtle' : '';
       cardsHtml += '<div class="col-md-4">' +
         '<button type="button" class="card shadow-sm h-100 w-100 text-start p-3 ' + borderCls + '" data-alert="' + a.id + '">' +
-        '<div class="mb-2">' + buildRiskBadge(a.level) + '</div>' +
-        '<h3 class="h6 fw-bold mb-1">' + escapeHtml(trAlert.title) + '</h3>' +
-        '<p class="small text-body-secondary mb-2">' + escapeHtml(trAlert.summary) + '</p>' +
-        '<small class="text-body-secondary">' + escapeHtml(getDistrictLabel(aLoc)) + ' · ' + a.confidence + '% ' + getText('sampleConf', 'sample confidence') + '</small>' +
+        '<span class="d-block mb-2">' + buildRiskBadge(a.level) + '</span>' +
+        '<span class="d-block h6 fw-bold mb-1">' + escapeHtml(tr.title) + '</span>' +
+        '<span class="d-block small text-body-secondary mb-2">' + escapeHtml(tr.summary) + '</span>' +
+        '<small class="d-block text-body-secondary">' + escapeHtml(getDistrictLabel(aLoc)) + ' · ' + a.confidence + '% ' + getText('sampleConf', 'sample confidence') + '</small>' +
         '</button></div>';
     }
   }
@@ -1266,6 +1200,19 @@ function renderDisasterPage() {
       '</div></div></div></div>';
   }
 
+  return cardsHtml + detailHtml;
+}
+
+function renderDisasterPage() {
+  const levels = ['All', 'Monitor', 'Elevated', 'High attention'];
+  let riskOptionsHtml = '';
+  for (let l = 0; l < levels.length; l++) {
+    const lvl = levels[l];
+    const sel = state.risk === lvl ? ' selected' : '';
+    riskOptionsHtml += '<option value="' + lvl + '"' + sel + '>' + escapeHtml(translateRisk(lvl)) + '</option>';
+  }
+  const filterPh = getText('filterPlace', 'Filter by location…');
+
   return buildPageIntro(
     getText('disTitle', 'Disaster watch'),
     getText('disDesc', 'A prototype view for exploring district monitoring signals and rainfall triggers. It is not an emergency warning system.')
@@ -1274,9 +1221,9 @@ function renderDisasterPage() {
   '<div class="d-flex flex-wrap align-items-center gap-2 mb-3">' +
   '<label class="small fw-bold mb-0" for="riskFilter">' + getText('riskLevelLabel', 'Risk level') + '</label>' +
   '<select class="form-select form-select-sm w-auto" id="riskFilter">' + riskOptionsHtml + '</select>' +
-  '<input type="search" class="form-control form-control-sm" style="max-width:220px" id="alertSearch" value="' + escapeHtml(state.search) + '" placeholder="' + escapeHtml(getText('filterPlace', 'Filter by location…')) + '">' +
+  '<input type="search" class="form-control form-control-sm" style="max-width:220px" id="alertSearch" value="' + escapeHtml(state.alertSearch) + '" placeholder="' + escapeHtml(filterPh) + '" aria-label="' + escapeHtml(filterPh) + '">' +
   '</div>' +
-  cardsHtml + detailHtml;
+  '<div id="disasterBody">' + buildDisasterBodyHtml() + '</div>';
 }
 
 // --- Page 6: Scorecard ---
@@ -1286,8 +1233,6 @@ function buildScoreChartSvg(mode) {
   const obs = [30, 42, 35, 53, 46, 59, 52];
   const W = 640;
   const H = 225;
-  const getX = function (i) { return 25 + i * 97; };
-  const getY = function (v) { return 188 - v * 2.3; };
 
   let obsPoints = '';
   let valPoints = '';
@@ -1297,9 +1242,9 @@ function buildScoreChartSvg(mode) {
   const lineColor = isRaw ? '#e29a1f' : '#0b4f8a';
 
   for (let i = 0; i < 7; i++) {
-    const px = getX(i);
-    const pyObs = getY(obs[i]);
-    const pyVal = getY(vals[i]);
+    const px = 25 + i * 97;
+    const pyObs = 188 - obs[i] * 2.3;
+    const pyVal = 188 - vals[i] * 2.3;
     obsPoints += px + ',' + pyObs + ' ';
     valPoints += px + ',' + pyVal + ' ';
     dotsHtml += '<circle cx="' + px + '" cy="' + pyVal + '" r="4" fill="' + lineColor + '" />';
@@ -1309,7 +1254,8 @@ function buildScoreChartSvg(mode) {
   let gridLines = '';
   const guides = [30, 50, 70];
   for (let g = 0; g < guides.length; g++) {
-    gridLines += '<line x1="20" x2="625" y1="' + getY(guides[g]) + '" y2="' + getY(guides[g]) + '" stroke="#dce7f0" stroke-width="1" />';
+    const gy = 188 - guides[g] * 2.3;
+    gridLines += '<line x1="20" x2="625" y1="' + gy + '" y2="' + gy + '" stroke="#dce7f0" stroke-width="1" />';
   }
 
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-100" role="img" aria-label="' + escapeHtml(getText('rainComp', 'Illustrative comparison chart')) + '">' +
@@ -1331,7 +1277,13 @@ function renderScorecardPage() {
     ['Calibration', 'Whether stated probabilities match outcomes.', 'Closer to 1']
   ]);
   const headers = getText('tableHeaders', ['Regime', 'MAE (mm)', 'RMSE (mm)', 'Probability skill', 'Calibration']);
-  const rows = [
+  const rows = isRaw ? [
+    ['Active monsoon', '18.2', '26.1', '0.44', '0.73'],
+    ['Break monsoon', '11.4', '16.8', '0.41', '0.70'],
+    ['Low / depression', '27.6', '38.4', '0.35', '0.64'],
+    ['Coastal / hill', '21.3', '29.5', '0.46', '0.72'],
+    ['Western disturbance', '16.9', '24.2', '0.39', '0.68']
+  ] : [
     ['Active monsoon', '13.8', '20.4', '0.59', '0.86'],
     ['Break monsoon', '8.2', '12.5', '0.55', '0.82'],
     ['Low / depression', '22.1', '31.6', '0.48', '0.75'],
@@ -1494,6 +1446,24 @@ function renderAboutPage() {
   '</div></div></div></div>';
 }
 
+// Scroll the active district button into view inside the scrollable Locations list
+function scrollActiveDistrictIntoView() {
+  const box = document.getElementById('districtListGroup');
+  if (!box) return;
+  const activeBtn = box.querySelector('.active');
+  if (activeBtn && activeBtn.scrollIntoView) {
+    activeBtn.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function closeMobileSidebar() {
+  if (window.bootstrap && window.bootstrap.Offcanvas) {
+    const sidebarEl = document.getElementById('sidebar');
+    const instance = window.bootstrap.Offcanvas.getInstance(sidebarEl);
+    if (instance) instance.hide();
+  }
+}
+
 // --- Router ---
 function renderApp() {
   renderShell();
@@ -1508,15 +1478,14 @@ function renderApp() {
 
   const mainEl = document.getElementById('mainContent');
   mainEl.innerHTML = pageHtml;
-  mainEl.focus({ preventScroll: true });
-  document.getElementById('sidebar').classList.toggle('open', state.menuOpen);
+  if (state.page === 'districts') scrollActiveDistrictIntoView();
 }
 
 function navigateTo(pageKey) {
   const validPages = ['overview', 'calendar', 'farmer', 'districts', 'disaster', 'scorecard', 'about'];
   if (validPages.indexOf(pageKey) === -1) return;
   state.page = pageKey;
-  state.menuOpen = false;
+  closeMobileSidebar();
   renderApp();
   window.scrollTo(0, 0);
 }
@@ -1524,7 +1493,7 @@ function navigateTo(pageKey) {
 // --- Selection Handlers ---
 function selectCountry() {
   state.country = 'india';
-  state.search = '';
+  state.locSearch = '';
   state.stateId = 'tamil_nadu';
   const dists = getDistrictList(getCurrentState());
   const defaultDist = findDistrictById('coimbatore') || dists[0];
@@ -1536,7 +1505,7 @@ function selectCountry() {
 
 function selectState(stateId) {
   state.stateId = stateId;
-  state.search = '';
+  state.locSearch = '';
   const st = getCurrentState();
   const dists = getDistrictList(st);
   const first = dists[0];
@@ -1619,23 +1588,56 @@ function calcAgeFromDob(dobStr) {
 }
 
 function validateUserName(raw) {
-  const clean = String(raw || '').trim().replace(/\s+/g, ' ');
+  // Collapse extra spaces using a basic loop
+  const trimmed = String(raw || '').trim();
+  let clean = '';
+  let prevSpace = false;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === ' ' || ch === '\t' || ch === '\n') {
+      if (!prevSpace) clean += ' ';
+      prevSpace = true;
+    } else {
+      clean += ch;
+      prevSpace = false;
+    }
+  }
   if (clean.length < 2 || clean.length > 60) return { ok: false, clean: clean };
-  // Disallow numbers and special symbols while allowing English and Indian script letters
-  if (/[0-9!@#$%^&*()_+=[\]{};:"\\|<>/?~`]/.test(clean)) return { ok: false, clean: clean };
+
+  // Disallow digits and punctuation while allowing English and Indian scripts
+  const blocked = '0123456789!@#$%^&*()_+=[]{};:"\\|<>/?~`';
+  for (let j = 0; j < clean.length; j++) {
+    if (blocked.indexOf(clean[j]) !== -1) return { ok: false, clean: clean };
+  }
   return { ok: true, clean: clean };
 }
 
 function validateUserPhone(raw) {
   const str = String(raw || '').trim();
-  if (!/^[+\d\s()-]+$/.test(str)) return { ok: false, normalized: '' };
-  let digits = str.replace(/\D/g, '');
+  const allowed = '0123456789+-() ';
+  let digits = '';
+
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (allowed.indexOf(ch) === -1) return { ok: false, normalized: '' };
+    if (ch >= '0' && ch <= '9') digits += ch;
+  }
+
   if (digits.length === 12 && digits.indexOf('91') === 0) digits = digits.slice(2);
   else if (digits.length === 11 && digits.indexOf('0') === 0) digits = digits.slice(1);
-  if (!/^[6-9]\d{9}$/.test(digits)) return { ok: false, normalized: digits };
-  if (/^(\d)\1{9}$/.test(digits) || digits === '1234567890' || digits === '9876543210') {
+
+  if (digits.length !== 10 || digits[0] < '6' || digits[0] > '9') {
     return { ok: false, normalized: digits };
   }
+
+  let allSame = true;
+  for (let k = 1; k < digits.length; k++) {
+    if (digits[k] !== digits[0]) { allSame = false; break; }
+  }
+  if (allSame || digits === '1234567890' || digits === '9876543210') {
+    return { ok: false, normalized: digits };
+  }
+
   return { ok: true, normalized: '+91 ' + digits.slice(0, 5) + ' ' + digits.slice(5) };
 }
 
@@ -1643,12 +1645,10 @@ function showLoginError(message) {
   const errEl = document.getElementById('loginError');
   if (!errEl) return;
   if (!message) {
-    errEl.hidden = true;
     errEl.classList.add('d-none');
     errEl.textContent = '';
   } else {
     errEl.textContent = message;
-    errEl.hidden = false;
     errEl.classList.remove('d-none');
   }
 }
@@ -1711,9 +1711,7 @@ function renderLoginPage() {
 function showApp() {
   const gate = document.getElementById('loginGate');
   const shell = document.getElementById('appShell');
-  gate.hidden = true;
   gate.classList.add('d-none');
-  shell.hidden = false;
   shell.classList.remove('d-none');
   renderApp();
 }
@@ -1721,9 +1719,7 @@ function showApp() {
 function showLogin() {
   const gate = document.getElementById('loginGate');
   const shell = document.getElementById('appShell');
-  shell.hidden = true;
   shell.classList.add('d-none');
-  gate.hidden = false;
   gate.classList.remove('d-none');
   renderLoginPage();
 }
@@ -1787,13 +1783,7 @@ function submitLogin() {
 // --- Event Listeners ---
 document.addEventListener('click', function (e) {
   const target = e.target.closest('[data-page],[data-month],[data-day],[data-activity],[data-crop],[data-focus],[data-alert],[data-score],[data-action]');
-  if (!target) {
-    if (state.menuOpen && !e.target.closest('#sidebar') && !e.target.closest('#menuToggle')) {
-      state.menuOpen = false;
-      document.getElementById('sidebar').classList.remove('open');
-    }
-    return;
-  }
+  if (!target) return;
 
   if (target.dataset.page) { navigateTo(target.dataset.page); return; }
   if (target.dataset.month) { state.month = target.dataset.month; state.selectedDay = 12; renderApp(); return; }
@@ -1831,22 +1821,15 @@ document.addEventListener('change', function (e) {
 
 document.addEventListener('input', function (e) {
   if (e.target.id === 'districtSearch') {
-    state.search = e.target.value;
+    state.locSearch = e.target.value;
     const list = getFilteredDistricts();
     document.getElementById('districtListGroup').innerHTML = renderDistrictListHtml(list);
     document.getElementById('districtShownCount').textContent = list.length + ' ' + getText('locsShown', 'districts shown');
   } else if (e.target.id === 'alertSearch') {
-    state.search = e.target.value;
-    const pos = e.target.selectionStart;
-    renderApp();
-    const el = document.getElementById('alertSearch');
-    if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+    state.alertSearch = e.target.value;
+    const disBody = document.getElementById('disasterBody');
+    if (disBody) disBody.innerHTML = buildDisasterBodyHtml();
   }
-});
-
-document.getElementById('menuToggle').addEventListener('click', function () {
-  state.menuOpen = !state.menuOpen;
-  document.getElementById('sidebar').classList.toggle('open', state.menuOpen);
 });
 
 document.getElementById('themeToggle').addEventListener('click', function () {

@@ -15,7 +15,7 @@ No build tools, package installation, paid keys, or external setup are required.
 - Overview dashboard
 - June–September 2027 season calendar with selectable daily details
 - Farmer Help activity/crop/date guidance wizard
-- India (all 28 states & 8 union territories with all districts) location explorer, with schematic interactive map for Tamil Nadu
+- India (all 28 states, 8 union territories, and 787 districts) location explorer with 36 interactive SVG state/UT maps
 - Disaster Watch filters, monitoring cards, timeline and checklist
 - Scorecard comparison toggle and example metrics
 - About, project limitations, team and rainfall thresholds
