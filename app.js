@@ -132,128 +132,8 @@ const NAV_ITEMS = [
   { key: 'about', icon: '&#9432;', label: 'About' }
 ];
 
-// Geographic bounds [minLat, maxLat, minLon, maxLon] for SVG state pin mapping
-const STATE_GEO_BOUNDS = {
-  andhra_pradesh: [12.6, 19.1, 76.7, 84.8],
-  arunachal_pradesh: [26.6, 29.5, 91.5, 97.4],
-  assam: [24.1, 28.0, 89.7, 96.0],
-  bihar: [24.3, 27.5, 83.3, 88.3],
-  chhattisgarh: [17.8, 24.1, 80.2, 84.4],
-  goa: [14.9, 15.8, 73.7, 74.3],
-  gujarat: [20.1, 24.7, 68.1, 74.5],
-  haryana: [27.6, 30.9, 74.5, 77.6],
-  himachal_pradesh: [30.4, 33.2, 75.6, 79.0],
-  jharkhand: [21.9, 25.3, 83.3, 87.9],
-  karnataka: [11.6, 18.5, 74.0, 78.6],
-  kerala: [8.3, 12.8, 74.8, 77.4],
-  madhya_pradesh: [21.1, 26.9, 74.0, 82.8],
-  maharashtra: [15.6, 22.0, 72.6, 80.9],
-  manipur: [23.8, 25.7, 93.0, 94.8],
-  meghalaya: [25.0, 26.1, 89.8, 92.8],
-  mizoram: [21.9, 24.5, 92.2, 93.4],
-  nagaland: [25.2, 27.0, 93.3, 95.2],
-  odisha: [17.8, 22.6, 81.4, 87.5],
-  punjab: [29.5, 32.5, 73.9, 76.9],
-  rajasthan: [23.0, 30.2, 69.5, 78.3],
-  sikkim: [27.1, 28.1, 88.0, 88.9],
-  tamil_nadu: [8.08, 13.56, 76.23, 80.35],
-  telangana: [15.8, 19.9, 77.2, 81.3],
-  tripura: [22.9, 24.5, 91.1, 92.3],
-  uttar_pradesh: [23.9, 30.4, 77.1, 84.6],
-  uttarakhand: [28.7, 31.5, 77.6, 81.0],
-  west_bengal: [21.5, 27.2, 85.8, 89.9],
-  andaman_nicobar: [6.7, 13.7, 92.2, 94.3],
-  chandigarh: [30.68, 30.79, 76.72, 76.84],
-  dadra_nagar_daman_diu: [20.0, 20.8, 70.8, 73.2],
-  delhi: [28.40, 28.88, 76.84, 77.34],
-  jammu_kashmir: [32.3, 35.1, 73.7, 76.8],
-  ladakh: [32.3, 37.0, 75.5, 79.9],
-  lakshadweep: [8.2, 11.7, 71.9, 73.9],
-  puducherry: [10.9, 12.0, 79.7, 79.9]
-};
+// Geographic bounds, UT pins, and district coordinates live in state_maps.js
 
-const DISTRICT_LATLON = {
-  'maharashtra__mumbai_city': [18.94, 72.83], 'maharashtra__mumbai_suburban': [19.12, 72.87],
-  'maharashtra__pune': [18.52, 73.86], 'maharashtra__nagpur': [21.15, 79.09],
-  'maharashtra__nashik': [20.00, 73.78], 'maharashtra__thane': [19.22, 72.98],
-  'maharashtra__kolhapur': [16.70, 74.24], 'maharashtra__chhatrapati_sambhajinagar': [19.88, 75.34],
-  'maharashtra__solapur': [17.66, 75.91], 'maharashtra__amravati': [20.93, 77.75],
-  'maharashtra__ratnagiri': [16.99, 73.31],
-  'karnataka__bengaluru_urban': [12.97, 77.59], 'karnataka__bengaluru_rural': [13.28, 77.55],
-  'karnataka__mysuru': [12.30, 76.64], 'karnataka__dakshina_kannada': [12.91, 74.86],
-  'karnataka__udupi': [13.34, 74.74], 'karnataka__kodagu': [12.42, 75.74],
-  'karnataka__belagavi': [15.85, 74.50], 'karnataka__dharwad': [15.46, 75.01],
-  'karnataka__kalaburagi': [17.33, 76.83], 'karnataka__shivamogga': [13.93, 75.57],
-  'karnataka__ballari': [15.14, 76.92], 'karnataka__uttara_kannada': [14.80, 74.13],
-  'kerala__thiruvananthapuram': [8.52, 76.94], 'kerala__ernakulam': [9.98, 76.28],
-  'kerala__kozhikode': [11.25, 75.78], 'kerala__thrissur': [10.53, 76.21],
-  'kerala__kollam': [8.89, 76.61], 'kerala__palakkad': [10.78, 76.65],
-  'kerala__alappuzha': [9.49, 76.34], 'kerala__idukki': [9.85, 76.97],
-  'kerala__kottayam': [9.59, 76.52], 'kerala__kannur': [11.87, 75.37],
-  'kerala__kasaragod': [12.50, 74.99], 'kerala__malappuram': [11.07, 76.07],
-  'kerala__pathanamthitta': [9.26, 76.79], 'kerala__wayanad': [11.69, 76.13],
-  'telangana__hyderabad': [17.39, 78.49], 'telangana__warangal': [17.97, 79.59],
-  'telangana__nizamabad': [18.67, 78.09], 'telangana__khammam': [17.25, 80.15],
-  'telangana__karimnagar': [18.44, 79.13], 'telangana__adilabad': [19.67, 78.53],
-  'andhra_pradesh__visakhapatnam': [17.69, 83.22], 'andhra_pradesh__ntr': [16.51, 80.65],
-  'andhra_pradesh__guntur': [16.31, 80.44], 'andhra_pradesh__tirupati': [13.63, 79.42],
-  'andhra_pradesh__chittoor': [13.22, 79.10], 'andhra_pradesh__kurnool': [15.83, 78.04],
-  'andhra_pradesh__ananthapuramu': [14.68, 77.60], 'andhra_pradesh__kakinada': [16.99, 82.25],
-  'andhra_pradesh__srikakulam': [18.30, 83.90], 'andhra_pradesh__ysr_kadapa': [14.47, 78.82],
-  'gujarat__ahmedabad': [23.02, 72.57], 'gujarat__surat': [21.17, 72.83],
-  'gujarat__vadodara': [22.31, 73.19], 'gujarat__rajkot': [22.30, 70.80],
-  'gujarat__gandhinagar': [23.22, 72.64], 'gujarat__kutch': [23.73, 69.86],
-  'rajasthan__jaipur': [26.91, 75.79], 'rajasthan__jodhpur': [26.24, 73.02],
-  'rajasthan__udaipur': [24.58, 73.71], 'rajasthan__kota': [25.21, 75.86],
-  'rajasthan__ajmer': [26.45, 74.64], 'rajasthan__bikaner': [28.02, 73.31],
-  'rajasthan__jaisalmer': [26.92, 70.91],
-  'uttar_pradesh__lucknow': [26.85, 80.95], 'uttar_pradesh__varanasi': [25.32, 82.97],
-  'uttar_pradesh__agra': [27.18, 78.01], 'uttar_pradesh__kanpur_nagar': [26.45, 80.33],
-  'uttar_pradesh__prayagraj': [25.44, 81.85], 'uttar_pradesh__ayodhya': [26.79, 82.20],
-  'uttar_pradesh__mathura': [27.49, 77.67], 'uttar_pradesh__gorakhpur': [26.76, 83.37],
-  'uttar_pradesh__meerut': [28.98, 77.71], 'uttar_pradesh__gautam_buddha_nagar': [28.54, 77.39],
-  'madhya_pradesh__bhopal': [23.26, 77.41], 'madhya_pradesh__indore': [22.72, 75.86],
-  'madhya_pradesh__gwalior': [26.22, 78.18], 'madhya_pradesh__jabalpur': [23.18, 79.99],
-  'madhya_pradesh__ujjain': [23.18, 75.78],
-  'bihar__patna': [25.59, 85.14], 'bihar__gaya': [24.80, 85.00],
-  'bihar__muzaffarpur': [26.12, 85.39], 'bihar__darbhanga': [26.15, 85.90],
-  'west_bengal__kolkata': [22.57, 88.36], 'west_bengal__darjeeling': [27.04, 88.26],
-  'west_bengal__howrah': [22.59, 88.26], 'west_bengal__jalpaiguri': [26.52, 88.72],
-  'odisha__khordha': [20.18, 85.62], 'odisha__puri': [19.81, 85.83],
-  'odisha__cuttack': [20.46, 85.88], 'odisha__sambalpur': [21.47, 83.97],
-  'jharkhand__ranchi': [23.34, 85.31], 'jharkhand__dhanbad': [23.80, 86.43],
-  'jharkhand__east_singhbhum': [22.80, 86.20],
-  'chhattisgarh__raipur': [21.25, 81.63], 'chhattisgarh__bilaspur': [22.08, 82.14],
-  'punjab__amritsar': [31.63, 74.87], 'punjab__ludhiana': [30.90, 75.86],
-  'punjab__jalandhar': [31.33, 75.58], 'punjab__patiala': [30.34, 76.39],
-  'haryana__gurugram': [28.46, 77.03], 'haryana__faridabad': [28.41, 77.32],
-  'haryana__panipat': [29.39, 76.96], 'haryana__kurukshetra': [29.97, 76.88],
-  'himachal_pradesh__shimla': [31.10, 77.17], 'himachal_pradesh__kangra': [32.10, 76.27],
-  'himachal_pradesh__kullu': [31.96, 77.11],
-  'uttarakhand__dehradun': [30.32, 78.03], 'uttarakhand__haridwar': [29.95, 78.16],
-  'uttarakhand__nainital': [29.39, 79.45],
-  'jammu_kashmir__srinagar': [34.08, 74.80], 'jammu_kashmir__jammu': [32.73, 74.86],
-  'ladakh__leh': [34.15, 77.58], 'ladakh__kargil': [34.55, 76.13],
-  'goa__north_goa': [15.55, 73.82], 'goa__south_goa': [15.20, 74.05],
-  'assam__kamrup_metropolitan': [26.14, 91.74], 'assam__dibrugarh': [27.47, 94.91],
-  'arunachal_pradesh__papum_pare': [27.10, 93.62], 'arunachal_pradesh__tawang': [27.59, 91.86],
-  'meghalaya__east_khasi_hills': [25.57, 91.89],
-  'manipur__imphal_east': [24.82, 93.96], 'manipur__imphal_west': [24.80, 93.92],
-  'mizoram__aizawl': [23.73, 92.72],
-  'nagaland__kohima': [25.67, 94.11], 'nagaland__dimapur': [25.91, 93.73],
-  'sikkim__gangtok': [27.33, 88.61],
-  'tripura__west_tripura': [23.83, 91.29],
-  'delhi__new_delhi': [28.61, 77.21], 'delhi__north_delhi': [28.70, 77.21],
-  'delhi__south_delhi': [28.53, 77.22], 'delhi__east_delhi': [28.65, 77.29],
-  'delhi__west_delhi': [28.65, 77.08], 'delhi__central_delhi': [28.65, 77.22],
-  'chandigarh__chandigarh': [30.73, 76.78],
-  'puducherry__puducherry': [11.94, 79.81], 'puducherry__karaikal': [10.93, 79.84],
-  'andaman_nicobar__south_andaman': [11.62, 92.73], 'andaman_nicobar__nicobar': [7.90, 93.65],
-  'lakshadweep__lakshadweep': [10.57, 72.64],
-  'dadra_nagar_daman_diu__daman': [20.40, 72.83],
-  'dadra_nagar_daman_diu__diu': [20.71, 70.99],
-  'dadra_nagar_daman_diu__dadra_and_nagar_haveli': [20.18, 73.02]
-};
 
 // Application State
 const state = {
@@ -1067,31 +947,98 @@ function findNearestPin(px, py, pins) {
   return bestPin;
 }
 
-function getDistrictPin(stateObj, selected, mapData) {
+// Parse "M x y L x y Z" SVG path strings into polygon coordinate arrays
+function getMapPolygons(pathText) {
+  const polys = [];
+  const parts = String(pathText || '').split('M');
+  for (let i = 1; i < parts.length; i++) {
+    const nums = parts[i].match(/-?\d+(?:\.\d+)?/g);
+    if (!nums || nums.length < 6) continue;
+    const points = [];
+    for (let j = 0; j < nums.length - 1; j += 2) {
+      points.push([parseFloat(nums[j]), parseFloat(nums[j + 1])]);
+    }
+    polys.push(points);
+  }
+  return polys;
+}
+
+// Basic ray-casting test to check if point (x, y) is inside a polygon
+function isPointInPoly(x, y, poly) {
+  let inside = false;
+  let j = poly.length - 1;
+  for (let i = 0; i < poly.length; i++) {
+    const xi = poly[i][0];
+    const yi = poly[i][1];
+    const xj = poly[j][0];
+    const yj = poly[j][1];
+    if ((yi > y) !== (yj > y)) {
+      const edgeX = xi + ((xj - xi) * (y - yi)) / ((yj - yi) || 0.000001);
+      if (x < edgeX) inside = !inside;
+    }
+    j = i;
+  }
+  return inside;
+}
+
+function isPointInsideState(x, y, polys) {
+  for (let i = 0; i < polys.length; i++) {
+    if (isPointInPoly(x, y, polys[i])) return true;
+  }
+  return false;
+}
+
+// Keep coastal or border pins slightly inside the state outline with 3px padding
+function clampPinInsideState(px, py, mapData) {
+  const polys = getMapPolygons(mapData.d);
+  if (polys.length === 0) return [px, py];
+
+  function fitsInside(x, y) {
+    return isPointInsideState(x, y, polys) &&
+      isPointInsideState(x + 3, y, polys) &&
+      isPointInsideState(x - 3, y, polys) &&
+      isPointInsideState(x, y + 3, polys) &&
+      isPointInsideState(x, y - 3, polys);
+  }
+
+  if (fitsInside(px, py)) return [px, py];
+
+  for (let radius = 3; radius <= 72; radius += 3) {
+    for (let step = 0; step < 24; step++) {
+      const angle = (step / 24) * Math.PI * 2;
+      const cx = Math.round((px + Math.cos(angle) * radius) * 10) / 10;
+      const cy = Math.round((py + Math.sin(angle) * radius) * 10) / 10;
+      if (fitsInside(cx, cy)) return [cx, cy];
+    }
+  }
+
   const pins = (mapData.pins && mapData.pins.length > 0) ? mapData.pins : [[170, 205]];
+  return findNearestPin(px, py, pins);
+}
+
+function getDistrictPin(stateObj, selected, mapData) {
+  if (!selected) return [170, 205];
+
+  // Multi-island or stylized Union Territories use calibrated interior SVG pins
+  if (typeof UT_FIXED_PINS !== 'undefined' && UT_FIXED_PINS[selected.id]) {
+    return UT_FIXED_PINS[selected.id];
+  }
+
+  // Project true geographic [lat, lon] onto the state SVG bounding box
+  const latlon = (typeof DISTRICT_LATLON !== 'undefined') ? DISTRICT_LATLON[selected.id] : null;
+  const bounds = (typeof STATE_GEO_BOUNDS !== 'undefined') ? STATE_GEO_BOUNDS[stateObj.id] : null;
   const box = mapData.box || [28, 28, 284, 354];
-  const bx = box[0];
-  const by = box[1];
-  const bw = box[2];
-  const bh = box[3];
 
-  // Tamil Nadu coordinates are calibrated directly to the Tamil Nadu SVG shape
-  if (stateObj.id === 'tamil_nadu' && selected && typeof selected.x === 'number' && typeof selected.y === 'number') {
-    const px = Math.round((bx + ((selected.x - 56) / (274 - 56)) * bw) * 10) / 10;
-    const py = Math.round((by + ((selected.y - 22) / (388 - 22)) * bh) * 10) / 10;
-    return [px, py];
-  }
-
-  // Other states: project lat/lon into bounding box and choose nearest interior state pin
-  const latlon = selected ? DISTRICT_LATLON[selected.id] : null;
-  const bounds = STATE_GEO_BOUNDS[stateObj.id];
   if (latlon && bounds) {
-    const rx = Math.max(0.05, Math.min(0.95, (latlon[1] - bounds[2]) / Math.max(0.01, bounds[3] - bounds[2])));
-    const ry = Math.max(0.05, Math.min(0.95, (bounds[1] - latlon[0]) / Math.max(0.01, bounds[1] - bounds[0])));
-    return findNearestPin(bx + rx * bw, by + ry * bh, pins);
+    const rx = Math.max(0.02, Math.min(0.98, (latlon[1] - bounds[2]) / Math.max(0.01, bounds[3] - bounds[2])));
+    const ry = Math.max(0.02, Math.min(0.98, (bounds[1] - latlon[0]) / Math.max(0.01, bounds[1] - bounds[0])));
+    const px = Math.round((box[0] + rx * box[2]) * 10) / 10;
+    const py = Math.round((box[1] + ry * box[3]) * 10) / 10;
+    return clampPinInsideState(px, py, mapData);
   }
 
-  const pinIndex = selected ? (getHashNumber(selected.id) % pins.length) : 0;
+  const pins = (mapData.pins && mapData.pins.length > 0) ? mapData.pins : [[170, 205]];
+  const pinIndex = getHashNumber(selected.id) % pins.length;
   return pins[pinIndex];
 }
 

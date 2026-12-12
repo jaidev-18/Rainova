@@ -110,44 +110,44 @@ function toTamilName(name) {
 }
 
 const TN_DETAILS = [
-  { id: 'ariyalur', name: 'Ariyalur', nameTa: 'அரியலூர்', x: 215, y: 175 },
-  { id: 'chengalpattu', name: 'Chengalpattu', nameTa: 'செங்கல்பட்டு', x: 256, y: 80 },
-  { id: 'chennai', name: 'Chennai', nameTa: 'சென்னை', x: 263, y: 58, featured: true, region: 'North coast', regionTa: 'வட கடற்கரை', regime: 'Break monsoon', rain24: 3.1, rain7: 21.7, confidence: 76, trend: 'Steady', risk: 'Monitor', takeaway: 'Mostly dry spells with brief evening showers in this sample.', takeawayTa: 'பெரும்பாலும் வறண்ட வானிலையும் மாலை நேரத்தில் லேசான தூறலும் காணப்படுகிறது.' },
-  { id: 'coimbatore', name: 'Coimbatore', nameTa: 'கோயம்புத்தூர்', x: 105, y: 208, featured: true, region: 'Western interior', regionTa: 'மேற்கு உள்பகுதி', regime: 'Coastal / hill', rain24: 18.4, rain7: 86.4, confidence: 82, trend: 'Rising', risk: 'Elevated', takeaway: 'Ghat-side showers feature in this sample; plains remain mostly moderate.', takeawayTa: 'மலைச்சரிவு பகுதிகளில் மழை காணப்படுகிறது; சமவெளியில் மிதமான மழையே நீடிக்கிறது.' },
-  { id: 'cuddalore', name: 'Cuddalore', nameTa: 'கடலூர்', x: 251, y: 148, featured: true, region: 'Central coast', regionTa: 'மத்திய கடற்கரை', regime: 'Low / depression', rain24: 38.0, rain7: 104.2, confidence: 74, trend: 'Rising', risk: 'Elevated', takeaway: 'Rather heavy coastal bursts are included in this illustrative outlook.', takeawayTa: 'கடலோரப் பகுதிகளில் சற்று கனமழை பெய்ய வாய்ப்புள்ளதாக மாதிரி காட்டுகிறது.' },
-  { id: 'dharmapuri', name: 'Dharmapuri', nameTa: 'தர்மபுரி', x: 140, y: 120 },
-  { id: 'dindigul', name: 'Dindigul', nameTa: 'திண்டுக்கல்', x: 155, y: 248 },
-  { id: 'erode', name: 'Erode', nameTa: 'ஈரோடு', x: 126, y: 175 },
-  { id: 'kallakurichi', name: 'Kallakurichi', nameTa: 'கள்ளக்குறிச்சி', x: 212, y: 142 },
-  { id: 'kanchipuram', name: 'Kanchipuram', nameTa: 'காஞ்சிபுரம்', x: 234, y: 82 },
-  { id: 'kanyakumari', name: 'Kanyakumari', nameTa: 'கன்னியாகுமரி', x: 158, y: 378 },
-  { id: 'karur', name: 'Karur', nameTa: 'கரூர்', x: 165, y: 212 },
-  { id: 'krishnagiri', name: 'Krishnagiri', nameTa: 'கிருஷ்ணகிரி', x: 132, y: 92 },
-  { id: 'madurai', name: 'Madurai', nameTa: 'மதுரை', x: 173, y: 276, featured: true, region: 'South interior', regionTa: 'தெற்கு உள்பகுதி', regime: 'Active monsoon', rain24: 12.2, rain7: 54.0, confidence: 71, trend: 'Steady', risk: 'Monitor', takeaway: 'Scattered light-to-moderate rain; continue routine field checks.', takeawayTa: 'பரவலாக லேசானது முதல் மிதமான மழை; வழக்கமான வயல் ஆய்வுகளைத் தொடரவும்.' },
-  { id: 'mayiladuthurai', name: 'Mayiladuthurai', nameTa: 'மயிலாடுதுறை', x: 256, y: 194 },
-  { id: 'nagapattinam', name: 'Nagapattinam', nameTa: 'நாகப்பட்டினம்', x: 265, y: 230, featured: true, region: 'Delta coast', regionTa: 'டெல்டா கடற்கரை', regime: 'Western disturbance', rain24: 24.5, rain7: 77.1, confidence: 63, trend: 'Easing', risk: 'Monitor', takeaway: 'Erratic showers ease in the sample; review updated local information.', takeawayTa: 'விட்டு விட்டு பெய்யும் மழை குறைகிறது; புதுப்பிக்கப்பட்ட உள்ளூர் தகவலைப் பார்க்கவும்.' },
-  { id: 'namakkal', name: 'Namakkal', nameTa: 'நாமக்கல்', x: 166, y: 184 },
-  { id: 'nilgiris', name: 'The Nilgiris', nameTa: 'நீலகிரி', x: 87, y: 172, featured: true, region: 'Western hills', regionTa: 'மேற்கு மலைப்பகுதி', regime: 'Coastal / hill', rain24: 71.6, rain7: 212.3, confidence: 84, trend: 'Rising', risk: 'High attention', takeaway: 'Heavy hill rain in this sample; monitor slope and road conditions.', takeawayTa: 'மலைப்பகுதியில் கனமழை; சரிவுகள் மற்றும் சாலை நிலைகளைக் கண்காணிக்கவும்.' },
-  { id: 'perambalur', name: 'Perambalur', nameTa: 'பெரம்பலூர்', x: 202, y: 172 },
-  { id: 'pudukkottai', name: 'Pudukkottai', nameTa: 'புதுக்கோட்டை', x: 206, y: 246 },
-  { id: 'ramanathapuram', name: 'Ramanathapuram', nameTa: 'ராமநாதபுரம்', x: 204, y: 310 },
-  { id: 'ranipet', name: 'Ranipet', nameTa: 'ராணிப்பேட்டை', x: 212, y: 72 },
-  { id: 'salem', name: 'Salem', nameTa: 'சேலம்', x: 162, y: 152 },
-  { id: 'sivaganga', name: 'Sivaganga', nameTa: 'சிவகங்கை', x: 194, y: 280 },
-  { id: 'tenkasi', name: 'Tenkasi', nameTa: 'தென்காசி', x: 122, y: 334 },
-  { id: 'thanjavur', name: 'Thanjavur', nameTa: 'தஞ்சாவூர்', x: 230, y: 211, featured: true, region: 'Delta', regionTa: 'டெல்டா பகுதி', regime: 'Low / depression', rain24: 42.8, rain7: 138.5, confidence: 79, trend: 'Rising', risk: 'High attention', takeaway: 'Repeated rain bands could increase waterlogging in low-lying fields.', takeawayTa: 'தொடர் மழைப் பட்டைகளால் தாழ்வான வயல்களில் நீர் தேங்கும் வாய்ப்பு உள்ளது.' },
-  { id: 'theni', name: 'Theni', nameTa: 'தேனி', x: 128, y: 284 },
-  { id: 'thoothukudi', name: 'Thoothukudi', nameTa: 'தூத்துக்குடி', x: 176, y: 350 },
-  { id: 'tiruchirappalli', name: 'Tiruchirappalli', nameTa: 'திருச்சிராப்பள்ளி', x: 190, y: 204 },
-  { id: 'tirunelveli', name: 'Tirunelveli', nameTa: 'திருநெல்வேலி', x: 142, y: 355, featured: true, region: 'Far south', regionTa: 'தென் பகுதி', regime: 'Break monsoon', rain24: 1.2, rain7: 9.8, confidence: 68, trend: 'Easing', risk: 'Monitor', takeaway: 'A relatively dry sample spell; review local conditions before field work.', takeawayTa: 'ஒப்பீட்டளவில் வறண்ட காலம்; வயல் பணிகளுக்கு முன் உள்ளூர் நிலையைச் சரிபார்க்கவும்.' },
-  { id: 'tirupathur', name: 'Tirupathur', nameTa: 'திருப்பத்தூர்', x: 165, y: 98 },
-  { id: 'tiruppur', name: 'Tiruppur', nameTa: 'திருப்பூர்', x: 126, y: 214 },
-  { id: 'tiruvallur', name: 'Tiruvallur', nameTa: 'திருவள்ளூர்', x: 245, y: 46 },
-  { id: 'tiruvannamalai', name: 'Tiruvannamalai', nameTa: 'திருவண்ணாமலை', x: 204, y: 112 },
-  { id: 'tiruvarur', name: 'Tiruvarur', nameTa: 'திருவாரூர்', x: 248, y: 222 },
-  { id: 'vellore', name: 'Vellore', nameTa: 'வேலூர்', x: 192, y: 78 },
-  { id: 'viluppuram', name: 'Viluppuram', nameTa: 'விழுப்புரம்', x: 228, y: 128 },
-  { id: 'virudhunagar', name: 'Virudhunagar', nameTa: 'விருதுநகர்', x: 154, y: 306 }
+  { id: 'ariyalur', name: 'Ariyalur', nameTa: 'அரியலூர்' },
+  { id: 'chengalpattu', name: 'Chengalpattu', nameTa: 'செங்கல்பட்டு' },
+  { id: 'chennai', name: 'Chennai', nameTa: 'சென்னை', featured: true, region: 'North coast', regionTa: 'வட கடற்கரை', regime: 'Break monsoon', rain24: 3.1, rain7: 21.7, confidence: 76, trend: 'Steady', risk: 'Monitor', takeaway: 'Mostly dry spells with brief evening showers in this sample.', takeawayTa: 'பெரும்பாலும் வறண்ட வானிலையும் மாலை நேரத்தில் லேசான தூறலும் காணப்படுகிறது.' },
+  { id: 'coimbatore', name: 'Coimbatore', nameTa: 'கோயம்புத்தூர்', featured: true, region: 'Western interior', regionTa: 'மேற்கு உள்பகுதி', regime: 'Coastal / hill', rain24: 18.4, rain7: 86.4, confidence: 82, trend: 'Rising', risk: 'Elevated', takeaway: 'Ghat-side showers feature in this sample; plains remain mostly moderate.', takeawayTa: 'மலைச்சரிவு பகுதிகளில் மழை காணப்படுகிறது; சமவெளியில் மிதமான மழையே நீடிக்கிறது.' },
+  { id: 'cuddalore', name: 'Cuddalore', nameTa: 'கடலூர்', featured: true, region: 'Central coast', regionTa: 'மத்திய கடற்கரை', regime: 'Low / depression', rain24: 38.0, rain7: 104.2, confidence: 74, trend: 'Rising', risk: 'Elevated', takeaway: 'Rather heavy coastal bursts are included in this illustrative outlook.', takeawayTa: 'கடலோரப் பகுதிகளில் சற்று கனமழை பெய்ய வாய்ப்புள்ளதாக மாதிரி காட்டுகிறது.' },
+  { id: 'dharmapuri', name: 'Dharmapuri', nameTa: 'தர்மபுரி' },
+  { id: 'dindigul', name: 'Dindigul', nameTa: 'திண்டுக்கல்' },
+  { id: 'erode', name: 'Erode', nameTa: 'ஈரோடு' },
+  { id: 'kallakurichi', name: 'Kallakurichi', nameTa: 'கள்ளக்குறிச்சி' },
+  { id: 'kanchipuram', name: 'Kanchipuram', nameTa: 'காஞ்சிபுரம்' },
+  { id: 'kanyakumari', name: 'Kanyakumari', nameTa: 'கன்னியாகுமரி' },
+  { id: 'karur', name: 'Karur', nameTa: 'கரூர்' },
+  { id: 'krishnagiri', name: 'Krishnagiri', nameTa: 'கிருஷ்ணகிரி' },
+  { id: 'madurai', name: 'Madurai', nameTa: 'மதுரை', featured: true, region: 'South interior', regionTa: 'தெற்கு உள்பகுதி', regime: 'Active monsoon', rain24: 12.2, rain7: 54.0, confidence: 71, trend: 'Steady', risk: 'Monitor', takeaway: 'Scattered light-to-moderate rain; continue routine field checks.', takeawayTa: 'பரவலாக லேசானது முதல் மிதமான மழை; வழக்கமான வயல் ஆய்வுகளைத் தொடரவும்.' },
+  { id: 'mayiladuthurai', name: 'Mayiladuthurai', nameTa: 'மயிலாடுதுறை' },
+  { id: 'nagapattinam', name: 'Nagapattinam', nameTa: 'நாகப்பட்டினம்', featured: true, region: 'Delta coast', regionTa: 'டெல்டா கடற்கரை', regime: 'Western disturbance', rain24: 24.5, rain7: 77.1, confidence: 63, trend: 'Easing', risk: 'Monitor', takeaway: 'Erratic showers ease in the sample; review updated local information.', takeawayTa: 'விட்டு விட்டு பெய்யும் மழை குறைகிறது; புதுப்பிக்கப்பட்ட உள்ளூர் தகவலைப் பார்க்கவும்.' },
+  { id: 'namakkal', name: 'Namakkal', nameTa: 'நாமக்கல்' },
+  { id: 'nilgiris', name: 'The Nilgiris', nameTa: 'நீலகிரி', featured: true, region: 'Western hills', regionTa: 'மேற்கு மலைப்பகுதி', regime: 'Coastal / hill', rain24: 71.6, rain7: 212.3, confidence: 84, trend: 'Rising', risk: 'High attention', takeaway: 'Heavy hill rain in this sample; monitor slope and road conditions.', takeawayTa: 'மலைப்பகுதியில் கனமழை; சரிவுகள் மற்றும் சாலை நிலைகளைக் கண்காணிக்கவும்.' },
+  { id: 'perambalur', name: 'Perambalur', nameTa: 'பெரம்பலூர்' },
+  { id: 'pudukkottai', name: 'Pudukkottai', nameTa: 'புதுக்கோட்டை' },
+  { id: 'ramanathapuram', name: 'Ramanathapuram', nameTa: 'ராமநாதபுரம்' },
+  { id: 'ranipet', name: 'Ranipet', nameTa: 'ராணிப்பேட்டை' },
+  { id: 'salem', name: 'Salem', nameTa: 'சேலம்' },
+  { id: 'sivaganga', name: 'Sivaganga', nameTa: 'சிவகங்கை' },
+  { id: 'tenkasi', name: 'Tenkasi', nameTa: 'தென்காசி' },
+  { id: 'thanjavur', name: 'Thanjavur', nameTa: 'தஞ்சாவூர்', featured: true, region: 'Delta', regionTa: 'டெல்டா பகுதி', regime: 'Low / depression', rain24: 42.8, rain7: 138.5, confidence: 79, trend: 'Rising', risk: 'High attention', takeaway: 'Repeated rain bands could increase waterlogging in low-lying fields.', takeawayTa: 'தொடர் மழைப் பட்டைகளால் தாழ்வான வயல்களில் நீர் தேங்கும் வாய்ப்பு உள்ளது.' },
+  { id: 'theni', name: 'Theni', nameTa: 'தேனி' },
+  { id: 'thoothukudi', name: 'Thoothukudi', nameTa: 'தூத்துக்குடி' },
+  { id: 'tiruchirappalli', name: 'Tiruchirappalli', nameTa: 'திருச்சிராப்பள்ளி' },
+  { id: 'tirunelveli', name: 'Tirunelveli', nameTa: 'திருநெல்வேலி', featured: true, region: 'Far south', regionTa: 'தென் பகுதி', regime: 'Break monsoon', rain24: 1.2, rain7: 9.8, confidence: 68, trend: 'Easing', risk: 'Monitor', takeaway: 'A relatively dry sample spell; review local conditions before field work.', takeawayTa: 'ஒப்பீட்டளவில் வறண்ட காலம்; வயல் பணிகளுக்கு முன் உள்ளூர் நிலையைச் சரிபார்க்கவும்.' },
+  { id: 'tirupathur', name: 'Tirupathur', nameTa: 'திருப்பத்தூர்' },
+  { id: 'tiruppur', name: 'Tiruppur', nameTa: 'திருப்பூர்' },
+  { id: 'tiruvallur', name: 'Tiruvallur', nameTa: 'திருவள்ளூர்' },
+  { id: 'tiruvannamalai', name: 'Tiruvannamalai', nameTa: 'திருவண்ணாமலை' },
+  { id: 'tiruvarur', name: 'Tiruvarur', nameTa: 'திருவாரூர்' },
+  { id: 'vellore', name: 'Vellore', nameTa: 'வேலூர்' },
+  { id: 'viluppuram', name: 'Viluppuram', nameTa: 'விழுப்புரம்' },
+  { id: 'virudhunagar', name: 'Virudhunagar', nameTa: 'விருதுநகர்' }
 ];
 
 const RAW_STATES = [
@@ -332,8 +332,6 @@ function buildIndiaStates() {
             confidence: td.confidence,
             trend: td.trend,
             risk: td.risk,
-            x: td.x,
-            y: td.y,
             featured: true,
             takeaway: td.takeaway,
             takeawayTa: td.takeawayTa
@@ -342,8 +340,6 @@ function buildIndiaStates() {
           const gen = makeDistrictObj(stateMeta, td.name, j);
           gen.id = td.id;
           gen.nameTa = td.nameTa;
-          gen.x = td.x;
-          gen.y = td.y;
           districts.push(gen);
         }
       }
